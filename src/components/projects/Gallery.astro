@@ -1,0 +1,30 @@
+---
+import ProjectGallery from './ProjectGallery';
+import { getDictionary } from '@/i18n';
+import { pickText, type ActiveLocale, type Project } from '@/lib/schemas/content';
+
+interface Props {
+  project: Project;
+  locale: ActiveLocale;
+  compact?: boolean;
+}
+
+const { project, locale, compact = false } = Astro.props;
+const dict = getDictionary(locale);
+const shots = (project.gallery ?? []).map((item) => ({
+  ...item,
+  tabLabel: pickText(item.tabLabel, locale),
+  caption: pickText(item.caption, locale),
+  alt: pickText(item.alt, locale),
+}));
+const { enlargeShot, closeZoom, zoomIn, zoomOut, galleryAria, prevShot, nextShot, fit, actual, panHint } = dict.caseStudy;
+---
+
+<ProjectGallery
+  transition:persist={`gallery-${compact ? "card" : "case"}-${project.slug}`}
+  client:visible={{ rootMargin: '280px' }}
+  compact={compact}
+  shots={shots}
+  projectName={project.title}
+  labels={{ enlargeShot, closeZoom, zoomIn, zoomOut, galleryAria, prevShot, nextShot, fit, actual, panHint }}
+/>

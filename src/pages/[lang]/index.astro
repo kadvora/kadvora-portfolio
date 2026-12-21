@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/Hero.astro';
+import ProjectsSection from '@/components/ProjectsSection.astro';
+import FocusSection from '@/components/FocusSection.astro';
+import BackgroundSection from '@/components/BackgroundSection.astro';
+import ContactSection from '@/components/ContactSection.astro';
+import { isActiveLocale } from '@/i18n';
+import { getProjects } from '@/lib/content/loader';
+
+export const prerender = false;
+const locale = Astro.params.lang;
+if (!isActiveLocale(locale)) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+---
+
+<BaseLayout locale={locale}>
+  <Hero locale={locale} />
+  {getProjects().length > 0 && <ProjectsSection locale={locale} />}
+  <FocusSection locale={locale} />
+  <BackgroundSection locale={locale} />
+  <ContactSection locale={locale} />
+</BaseLayout>

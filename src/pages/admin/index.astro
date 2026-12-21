@@ -1,0 +1,25 @@
+---
+import Admin from '@/components/admin/Admin';
+import '@fontsource-variable/bricolage-grotesque/index.css';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
+import '@/styles/global.css';
+import {isAdminHost} from '@/lib/admin/auth';
+export const prerender=false;
+if(!Astro.locals.originHost||!isAdminHost(Astro.locals.originHost))return new Response(null,{status:404});
+---
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex,nofollow,noarchive"/>
+    <link rel="icon" href="/favicon.svg"/>
+    <link rel="stylesheet" href="/brand/kadvora-tokens.css"/>
+    <title>Administración · Kadvora</title>
+  </head>
+  <body>
+    <Admin client:only="react"/>
+    <noscript>Activa JavaScript para gestionar el portfolio.</noscript>
+  </body>
+</html>

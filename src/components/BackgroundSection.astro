@@ -1,0 +1,39 @@
+---
+import { getDictionary } from '@/i18n';
+import { getEducation, getProfile } from '@/lib/content/loader';
+import { pickText, type ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+const profile = getProfile();
+const education = getEducation();
+---
+
+<section id="background" class="page-width grid gap-10 py-14 sm:py-20 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
+  <div>
+    <h2 class="text-3xl font-bold">{dict.background.educationSubheading}</h2>
+    <ol class="mt-5 divide-y divide-[var(--border)]">
+      {education.items.map((item) => (
+        <li class="py-4">
+          <h3 class="text-lg font-semibold leading-snug">{pickText(item.degree, locale)}</h3>
+          <p class="mt-1 text-sm text-[var(--fg-muted)]">{item.institution}, {item.location}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <div>
+    <h2 class="text-3xl font-bold">{dict.background.languagesSubheading}</h2>
+    <dl class="mt-5 divide-y divide-[var(--border)]">
+      {profile.languages.map((lang) => (
+        <div class="flex items-baseline justify-between gap-5 py-4">
+          <dt class="font-display text-lg font-semibold">{pickText(lang.name, locale)}</dt>
+          <dd class="text-right text-sm text-[var(--fg-muted)]">{pickText(lang.levelLabel, locale)}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>

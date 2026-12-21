@@ -1,0 +1,33 @@
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-panel:not([hidden]), .assistant-greeting {
+    animation: assistant-open .18s cubic-bezier(.22, 1, .36, 1);
+  }
+  @keyframes assistant-open {
+    from { opacity: 0; transform: scale(.975) translateY(4px); }
+  }
+}
+
+.assistant-panel { overflow-wrap: anywhere; }
+.assistant-panel button:disabled { opacity: .5; cursor: default; }
+.assistant-panel .chat-link {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.assistant-panel button.chat-link { min-height: 36px; text-align: left; }
+.assistant-panel .icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: .5rem;
+}
+.assistant-panel .icon-button:hover { background-color: var(--elevated); }
+.assistant-panel .chat-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 5rem;
+  flex: 1;
+  scrollbar-width: thin;
+}

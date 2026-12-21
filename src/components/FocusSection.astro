@@ -1,0 +1,174 @@
+---
+import { ArrowRight, Plus } from 'lucide-react';
+import { getDictionary } from '@/i18n';
+import { careerDate } from '@/lib/content/career';
+import { getProfile, getProjects } from '@/lib/content/loader';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const copy = getDictionary(locale).focus;
+const profile = getProfile();
+const projects = getProjects();
+const logoSizes: Record<string, { width: number; height: number }> = {
+  '/images/experience/ntt-data.svg': { width: 160, height: 33 },
+  '/images/experience/hiberus.svg': { width: 1694, height: 411 },
+};
+---
+
+<section id="focus" class="border-y border-[var(--border)]">
+  <div class="page-width py-14 sm:py-20">
+    <h2 class="section-title">{copy.heading}</h2>
+    <div class="experience">
+      <div>
+        <ol class="career">
+          {profile.career.map((job) => (
+            <li data-reading-anchor>
+              <div class="employer">
+                <img src={job.logo} alt={job.company} {...logoSizes[job.logo]} />
+                <span class="period">
+                  <time datetime={job.start}>{careerDate(job.start, locale)}</time>
+                  {' – '}
+                  {job.end ? <time datetime={job.end}>{careerDate(job.end, locale)}</time> : copy.present}
+                </span>
+              </div>
+              <h3>{job.role[locale]}</h3>
+              <p class="location">{job.location[locale]}</p>
+              <p>{job.summary[locale]}</p>
+            </li>
+          ))}
+        </ol>
+        <details class="personal" data-reading-anchor>
+          <summary>{copy.personal}<Plus size={17} aria-hidden="true" /></summary>
+          <p>{profile.personal[locale]}</p>
+        </details>
+      </div>
+      <div class="practice">
+        {profile.pillars.map((pillar) => {
+          const project = projects.find((item) => item.slug === pillar.project);
+          return (
+            <div class="area" data-reading-anchor>
+              <h3>{pillar.title[locale]}</h3>
+              <p>{pillar.summary[locale]}</p>
+              {(!pillar.project || project) && <details data-reading-anchor>
+                <summary>{pillar.example.title[locale]}<Plus size={17} aria-hidden="true" /></summary>
+                <p>{pillar.example.detail[locale]}</p>
+                {project && (
+                  <a class="text-link" href={`/${locale}/projects/${project.slug}/`}>
+                    {project.title} <ArrowRight size={16} aria-hidden="true" />
+                  </a>
+                )}
+              </details>}
+              {pillar.id === 'automation' && (
+                <details data-reading-anchor>
+                  <summary>{copy.more}<Plus size={17} aria-hidden="true" /></summary>
+                  {profile.automations.map((example) => (
+                    <div class="example">
+                      <h4>{example.title[locale]}</h4>
+                      <p>{example.detail[locale]}</p>
+                    </div>
+                  ))}
+                </details>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .experience {
+    display: grid;
+    gap: 2rem;
+    margin-top: clamp(2rem, 3.2vw, 3rem);
+  }
+  .career { position: relative; }
+  .career li {
+    position: relative;
+    padding-inline-start: 1.65rem;
+  }
+  .career li:not(:last-child) { padding-bottom: 2.5rem; }
+  .career li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: .75rem;
+    left: 5px;
+    height: 100%;
+    width: 1px;
+    background: var(--border-strong);
+    opacity: .6;
+  }
+  .career li::after {
+    content: '';
+    position: absolute;
+    top: .4rem;
+    left: 0;
+    width: 11px;
+    height: 11px;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+  }
+  .career li:first-child::after { background: var(--accent); }
+  .employer {
+    min-height: 1.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    margin-bottom: .85rem;
+  }
+  .employer img { height: 1.35rem; width: auto; }
+  :global([data-theme="light"]) .employer img[alt="NTT DATA"],
+  :global([data-theme="dark"]) .employer img[alt="Hiberus"] { filter: invert(1); }
+  .period, .location { font-size: .85rem; }
+  .period { color: var(--accent-text); font-weight: 500; white-space: nowrap; }
+  h3 { font-size: clamp(1.25rem, 1.7vw, 1.5rem); line-height: 1.2; font-weight: 700; }
+  p { color: var(--fg-muted); line-height: 1.6; margin-top: .65rem; max-width: 62ch; }
+  .location { margin-top: .2rem; }
+  .personal { margin: 1.5rem 0 0 1.65rem; border-block: 1px solid var(--border); }
+  .area + .area {
+    margin-top: 1.1rem;
+    padding-top: 1.7rem;
+    border-top: 1px solid var(--border);
+  }
+  .area > p { margin-bottom: .35rem; }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 44px;
+    padding-block: .6rem;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: .94rem;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover, details[open] summary { color: var(--accent-text); }
+  summary :global(svg) { flex-shrink: 0; color: var(--accent-text); transition: transform 210ms ease; }
+  details[open] :global(svg.lucide-plus) { transform: rotate(45deg); }
+  details[open] { padding-bottom: .8rem; }
+  details p { margin-top: .25rem; font-size: .94rem; }
+  details + details { border-top: 1px solid var(--border); }
+  .example + .example { margin-top: 1rem; }
+  h4 { font-weight: 600; }
+  @media (min-width: 960px) {
+    .experience { grid-template-columns: .94fr 1.06fr; gap: clamp(3rem, 6vw, 6rem); }
+  }
+  @media (max-width: 440px) {
+    .period { font-size: .79rem; }
+    .employer img { height: 1.12rem; }
+    .career li { padding-inline-start: 1.25rem; }
+    .personal { margin-left: 1.25rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-translating])) details[open] p { animation: expand .26s ease-out; }
+    @keyframes expand { from { opacity: .25; transform: translateY(-4px); } }
+  }
+</style>

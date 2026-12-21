@@ -1,0 +1,134 @@
+---
+import ExternalLink from './ExternalLink.astro';
+import { getDictionary } from '@/i18n';
+import { getProfile } from '@/lib/content/loader';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+const profile = getProfile();
+const { jobs, freelance } = Astro.locals.settings;
+const lead = jobs
+  ? (freelance ? dict.contact.lead : dict.contact.leadJobs)
+  : (freelance ? dict.contact.leadFreelance : dict.contact.leadGeneral);
+---
+
+<section id="contact" class="border-t border-[var(--border)] bg-[var(--surface)]">
+  <div class="page-width grid items-center gap-8 py-14 sm:py-20 lg:grid-cols-2">
+    <div>
+      <h2 class="section-title">{dict.contact.heading}</h2>
+      <p class="mt-4 max-w-[45ch] text-lg text-[var(--fg-muted)]">{lead}</p>
+    </div>
+    <div>
+      <a href={`mailto:${profile.links.email}`} data-email-link
+        class="font-display [overflow-wrap:anywhere] text-[clamp(1.3rem,6.6vw,2.4rem)] font-bold tracking-tight text-[var(--accent-text)] hover:underline">
+        {profile.links.email}
+      </a>
+      <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6">
+        <button
+          type="button"
+          data-copy-email={profile.links.email}
+          data-label-default={dict.contact.copyEmail}
+          data-label-copied={dict.contact.copied}
+          data-label-failed={dict.contact.copyFailed}
+          class="btn-accent inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg px-3 py-2.5 sm:px-4 text-sm font-semibold"
+        >
+          <svg
+            data-copy-icon="idle"
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+          </svg>
+          <svg
+            data-copy-icon="done"
+            class="hidden h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 6 9 17l-5-5"></path>
+          </svg>
+          <span aria-live="polite" data-copy-text>{dict.contact.copyEmail}</span>
+        </button>
+        <ExternalLink locale={locale} href={profile.links.personalGithub}>GitHub</ExternalLink>
+        <ExternalLink locale={locale} href={profile.links.linkedin}>LinkedIn</ExternalLink>
+      </div>
+      <span class="block text-sm" aria-live="polite" data-copy-status></span>
+    </div>
+  </div>
+</section>
+
+<script is:inline data-astro-rerun>
+  (() => {
+    const button = document.querySelector('[data-copy-email]');
+    if (!(button instanceof HTMLButtonElement)) return;
+    const textNode = button.querySelector('[data-copy-text]');
+    const idleIcon = button.querySelector('[data-copy-icon="idle"]');
+    const doneIcon = button.querySelector('[data-copy-icon="done"]');
+    const statusNode = document.querySelector('[data-copy-status]');
+
+    let resetTimer = null;
+
+    button.addEventListener('click', async () => {
+      const email = button.dataset.copyEmail;
+      if (!email) return;
+
+      const defaultLabel = button.dataset.labelDefault || 'Copy email';
+      const copiedLabel = button.dataset.labelCopied || 'Copied';
+
+      try {
+        if (!navigator.clipboard?.writeText) {
+          throw new Error('Clipboard API unavailable');
+        }
+        await navigator.clipboard.writeText(email);
+
+        if (textNode) textNode.textContent = copiedLabel;
+        idleIcon?.classList.add('hidden');
+        doneIcon?.classList.remove('hidden');
+        if (statusNode) statusNode.textContent = '';
+
+        if (resetTimer) window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          if (textNode) textNode.textContent = defaultLabel;
+          idleIcon?.classList.remove('hidden');
+          doneIcon?.classList.add('hidden');
+          if (statusNode) statusNode.textContent = '';
+        }, 2200);
+      } catch {
+        // Select email text and announce accessible error instead of silently navigating away
+        const emailNode = document.querySelector('[data-email-link]');
+        if (emailNode) {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(emailNode);
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
+        const failedLabel = button.dataset.labelFailed || 'Could not copy';
+        if (statusNode) statusNode.textContent = failedLabel;
+      }
+    });
+  })();
+</script>
+
+<style>
+  @media (max-width: 500px) {
+    section :global(.text-link) { font-size: .875rem; gap: .15rem; }
+  }
+</style>

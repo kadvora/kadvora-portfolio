@@ -1,0 +1,37 @@
+items:
+  - id: daw
+    levelBadge:
+      es: Grado Superior · DAW
+      en: Higher Technician · Web Dev
+    degree:
+      es: Técnico Superior en Desarrollo de Aplicaciones Web (DAW)
+      en: Higher Technician in Web Application Development (DAW)
+    institution: IES Aguadulce
+    location: Aguadulce, Almería
+    focus:
+      es: Arquitectura web cliente-servidor, bases de datos relacionales, despliegue de aplicaciones e interfaces web.
+      en: Client-server web architecture, relational databases, application deployment, and web interfaces.
+  - id: smr
+    levelBadge:
+      es: Grado Medio · SMR
+      en: Technician · Systems & Networks
+    degree:
+      es: Técnico en Sistemas Microinformáticos y Redes (SMR)
+      en: Technician in Microcomputer Systems and Networks (SMR)
+    institution: IES Emili Darder
+    location: Palma de Mallorca
+    focus:
+      es: Administración de sistemas operativos, redes locales, servicios en red, seguridad informática y hardware.
+      en: Operating system administration, local networking, network services, IT security, and hardware.
+  - id: fpb
+    levelBadge:
+      es: FP Básica
+      en: Vocational IT Foundations
+    degree:
+      es: Título Profesional Básico en Informática y Comunicaciones
+      en: Basic Vocational Degree in IT and Communications
+    institution: IES Antoni Maura
+    location: Palma de Mallorca
+    focus:
+      es: Fundamentos de montaje, mantenimiento de equipos, redes básicas y soporte técnico.
+      en: Hardware assembly, equipment maintenance, foundational networking, and technical support.

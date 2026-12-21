@@ -1,0 +1,255 @@
+---
+import { ArrowRight, List, ChevronLeft, ChevronRight } from 'lucide-react';
+import { projectLayout } from './projects/carousel';
+import Thumbnail from './projects/Thumbnail.astro';
+import Gallery from './projects/Gallery.astro';
+import ExternalLink from './ExternalLink.astro';
+import { getDictionary } from '@/i18n';
+import { getProjects } from '@/lib/content/loader';
+import { pickText, type ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+const projects = getProjects();
+const published = projects.filter((project) => project.stage === 'published');
+const layout = projectLayout(published.length);
+const inDevelopment = projects.filter((project) => project.stage === 'development');
+---
+
+<section id="projects" class="border-t border-[var(--border)] bg-[var(--surface)]">
+  <div class="page-width pt-12 pb-16 lg:pt-10">
+    {published.length > 0 && (
+      <div data-project-carousel data-layout={layout} role="region" aria-label={dict.projects.heading} data-carousel-label={dict.projects.carousel}>
+        <div class="project-header">
+          <div class="flex flex-wrap items-center gap-x-8 gap-y-1">
+            <h2 class="section-title">{dict.projects.heading}</h2>
+            <a class="text-link case-link" href={`/${locale}/projects/`}><List size={17} aria-hidden="true" />{dict.projects.all}</a>
+          </div>
+          {layout === 'carousel' && (
+            <div class="project-controls" data-controls hidden>
+              <button type="button" aria-label={dict.projects.previous} data-previous>
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+              <span data-count aria-hidden="true" />
+              <button type="button" aria-label={dict.projects.next} data-next>
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+        {layout === 'carousel' && <span class="sr-only" aria-live="polite" aria-atomic="true" data-status />}
+        <div class="published" data-track data-navigate={dict.projects.navigate}>
+          {published.map((project) => {
+            const href = `/${locale}/projects/${project.slug}/`;
+            return (
+              <div data-slide data-name={project.title}>
+                <article data-has-media={Boolean(project.gallery?.length || project.coverImage) || undefined}>
+                  <div class="project-media">
+                    {project.gallery && project.gallery.length > 0 ? (
+                      <Gallery project={project} locale={locale} compact />
+                    ) : project.coverImage && (
+                      <a href={href}>
+                        <img data-cover class="aspect-[16/10] w-full rounded-xl object-cover" src={project.coverImage}
+                          alt={project.coverAlt ? pickText(project.coverAlt, locale) : project.title} loading="lazy" />
+                      </a>
+                    )}
+                  </div>
+                  <div class="project-description">
+                    <span class="category">{pickText(project.categoryLabel, locale)}</span>
+                    <h3 class="flex flex-wrap items-center gap-x-3 text-[clamp(1.55rem,2.4vw,2.25rem)] leading-tight font-bold">
+                      <a href={href} class="hover:text-[var(--accent-text)]">{project.title}</a>
+                    </h3>
+                    <p class="mt-3 max-w-[57ch] text-[var(--fg-muted)]">{pickText(project.summary, locale)}</p>
+                    <div class="case-actions mt-auto flex flex-wrap items-center gap-x-6 gap-y-1 pt-4">
+                      <a class="text-link case-link" href={href}>{dict.projects.caseStudyCta}<ArrowRight size={16} aria-hidden="true" /></a>
+                      {project.stage === 'published' && project.demoUrl && <ExternalLink locale={locale} href={project.demoUrl}>{dict.projects.liveDemoCta}</ExternalLink>}
+                      {project.stage === 'published' && project.repoUrl && <ExternalLink locale={locale} href={project.repoUrl}>GitHub</ExternalLink>}
+                    </div>
+                  </div>
+                </article>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    )}
+    {inDevelopment.length > 0 && (
+      <section id="development" class:list={[published.length > 0 && 'mt-12 border-t border-[var(--border)] pt-9']}>
+        <div class="flex flex-wrap items-center gap-x-8 gap-y-1">
+          <h2 class={published.length ? 'text-3xl font-bold' : 'section-title'}>{dict.projects.filters.development}</h2>
+          {!published.length && (
+            <a class="text-link case-link" href={`/${locale}/projects/`}><List size={17} aria-hidden="true" />{dict.projects.all}</a>
+          )}
+        </div>
+        <ul class="mt-5 divide-y divide-[var(--border)]">
+          {inDevelopment.map((project) => (
+            <li>
+              <a class="preview group" data-thumbnail={Boolean(project.gallery?.length || project.coverImage) || undefined} href={`/${locale}/projects/${project.slug}/`}>
+                <Thumbnail project={project} width={112} />
+                <div>
+                  <h3 class="flex flex-wrap items-center gap-x-3 text-xl font-bold group-hover:text-[var(--accent-text)]">
+                    {project.title}
+                  </h3>
+                  <p class="mt-1 text-sm text-[var(--fg-muted)]">{pickText(project.tagline, locale)}</p>
+                </div>
+                <ArrowRight size={20} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</section>
+
+<style>
+  .project-header, .project-controls:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+  .project-header { margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .project-controls:not([hidden]) { gap: .75rem; }
+  .project-controls button {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    color: var(--fg);
+    border: 1px solid var(--border-strong);
+    transition: color .18s ease, border-color .18s ease, background-color .18s ease;
+  }
+  .project-controls button:hover {
+    color: var(--accent-text);
+    border-color: var(--accent);
+    background-color: var(--accent-tint);
+  }
+  [data-count] { font-size: .875rem; font-weight: 500; min-width: 2.5rem; text-align: center; }
+  .published {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+  article:not([data-has-media]) .project-media { display: none; }
+  article, .project-description { display: flex; flex-direction: column; min-width: 0; }
+  .project-description { flex: 1; }
+  .category {
+    display: block;
+    margin-block: .8rem .35rem;
+    color: var(--accent-text);
+    font-size: .85rem;
+    font-weight: 600;
+  }
+  [data-layout="pair"] article { height: 100%; }
+  [data-layout="featured"] .published { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 761px) {
+    [data-layout="featured"] article[data-has-media] {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: clamp(2rem,4vw,4rem);
+      align-items: center;
+    }
+    [data-layout="featured"] .category { margin-top: 0; }
+    [data-layout="pair"] .published { gap: clamp(2rem, 3.5vw, 3rem); }
+    [data-layout="pair"] .project-description h3 { font-size: clamp(1.45rem, 2.45vw, 2rem); }
+  }
+  @media (max-width: 760px) {
+    [data-layout="pair"] .published { gap: 1.65rem; }
+    [data-layout="pair"] [data-slide] + [data-slide] {
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+  }
+  [data-layout="carousel"] .category { display: none; }
+  [data-layout="carousel"] article h3 { margin-top: .65rem; }
+  .case-link { color: var(--accent-text); }
+
+  [data-ready][data-layout="carousel"] .published {
+    --card-width: 56cqw;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    container-type: inline-size;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: .35rem;
+    gap: 0;
+    user-select: none;
+    cursor: grab;
+  }
+  [data-ready][data-layout="carousel"] .published:not(:has(dialog[open])) { touch-action: pan-y pinch-zoom; }
+  [data-ready][data-layout="carousel"] .published:focus-visible { outline-offset: 4px; }
+  [data-ready][data-layout="carousel"] [data-slide] {
+    grid-area: 1 / 1;
+    width: var(--card-width);
+    min-width: 0;
+    transform-origin: 50% calc(var(--card-width) * .3125);
+    align-self: start;
+  }
+  [data-ready][data-layout="carousel"] [data-slide]:not([data-current]) { cursor: pointer; }
+  [data-ready][data-layout="carousel"] [data-slide]:not([data-current]) article { pointer-events: none; }
+  [data-ready][data-layout="carousel"] .project-description, [data-ready][data-layout="carousel"] article :global(.gallery-tools) {
+    opacity: var(--details);
+  }
+  [data-ready][data-layout="carousel"] .published[data-dragging], [data-ready][data-layout="carousel"] .published[data-dragging] :global(*) {
+    cursor: grabbing !important;
+  }
+  [data-ready][data-layout="carousel"] .published :global(.gallery-preview img) { -webkit-user-drag: none; }
+  [data-ready][data-layout="carousel"] .published :global(.gallery-preview) { touch-action: pan-y pinch-zoom; }
+  @media (min-width: 761px) {
+    [data-ready][data-layout="carousel"] .published {
+      mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+    }
+  }
+  @media (min-width: 1041px) {
+    article p { margin-top: .5rem; }
+    .case-actions { padding-top: .5rem; }
+  }
+  @media (min-width: 1041px) and (max-height: 820px) {
+    [data-ready][data-layout="carousel"] .published { --card-width: clamp(42cqw, 66svh, 56cqw); }
+    #projects .page-width { padding-top: 1.75rem; }
+    .project-header { margin-bottom: 1rem; }
+  }
+  @media (max-width: 1040px) {
+    .project-header { gap: .65rem; }
+    .project-controls:not([hidden]) { margin-left: auto; }
+  }
+  @media (max-width: 760px) {
+    .project-header { margin-bottom: 1rem; }
+    .project-controls button { flex-shrink: 0; }
+    .project-controls:not([hidden]) { gap: .25rem; }
+    [data-ready][data-layout="carousel"] .published {
+      --card-width: 81cqw;
+      margin-inline: -6.818%;
+    }
+  }
+  @media (max-width: 355px) {
+    .project-controls:not([hidden]) { gap: 0; }
+  }
+  .preview {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: clamp(.85rem, 2vw, 2rem);
+    padding-block: 1.25rem;
+  }
+  .preview[data-thumbnail] { grid-template-columns: auto 1fr auto; }
+  .preview :global(picture) { width: clamp(4rem, 9vw, 7rem); }
+  @media (prefers-reduced-motion: no-preference) {
+    .case-link:hover :global(svg) { transform: translateX(4px); }
+  }
+  @media (max-width: 760px) {
+    .published { grid-template-columns: 1fr; }
+    .case-actions { column-gap: .85rem; }
+    .case-actions :global(a) { font-size: .875rem; gap: .22rem; }
+    .case-actions :global(svg) { width: .875rem; }
+    .preview[data-thumbnail] { grid-template-columns: 1fr auto; }
+    .preview :global(picture) { display: none; }
+  }
+</style>

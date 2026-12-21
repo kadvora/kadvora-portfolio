@@ -1,0 +1,261 @@
+---
+import { ArrowDown, MapPin, Rotate3D, Languages } from 'lucide-react';
+import ExternalLink from './ExternalLink.astro';
+import { getDictionary } from '@/i18n';
+import { getProfile, getProjects } from '@/lib/content/loader';
+import { pickText, type ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+const profile = getProfile();
+const hasProjects = getProjects().length > 0;
+const { jobs, freelance } = Astro.locals.settings;
+const [firstName, ...surnames] = profile.fullName.split(' ');
+---
+
+<section class="hero page-width" aria-labelledby="name">
+  <h1 id="name">{firstName} <span>{surnames.join(' ')}</span></h1>
+  <div class="intro">
+    <p class="role">{pickText(profile.role, locale)}</p>
+    <p class="intro-text">{pickText(hasProjects ? profile.headline : profile.bio, locale)}</p>
+    <div class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-7">
+      <a href={hasProjects ? "#projects" : "#focus"} class="btn-accent inline-flex min-h-12 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold min-[365px]:px-4 sm:px-5">
+        {hasProjects ? dict.hero.primaryCta : dict.nav.focus}
+        <ArrowDown size={17} aria-hidden="true" />
+      </a>
+      <a href="#contact" class="text-link">
+        {dict.hero.secondaryCta}
+        <ArrowDown size={17} aria-hidden="true" />
+      </a>
+    </div>
+    <ul class="facts">
+      <li><MapPin size={16} aria-hidden="true" />{pickText(profile.location, locale)}</li>
+      <li>
+        <Languages size={17} aria-hidden="true" />
+        <a href="#background" class="hover:underline">
+          {profile.languages.map((language) => (
+            <span class="language">
+              <abbr title={pickText(language.name, locale)}>{language.code.toUpperCase()}</abbr>
+              {' '}{pickText(language.levelShort, locale)}
+            </span>
+          ))}
+        </a>
+      </li>
+      {(jobs || freelance) && <li>
+        <span class="availability-dot" aria-hidden="true"></span>
+        <span class="availability">{pickText(profile.availability, locale)}</span>
+      </li>}
+    </ul>
+  </div>
+
+  <div class="identity">
+    <button
+      class="portrait"
+      type="button"
+      data-portrait
+      data-front={dict.hero.showSeal}
+      data-back={dict.hero.showPortrait}
+      title={dict.hero.showSeal}
+      aria-label={dict.hero.showSeal}
+      disabled
+    >
+      <span class="turn">
+        <span class="face front">
+          <img src={profile.avatarSrc} width="460" height="460" alt={pickText(profile.avatarAlt, locale)} fetchpriority="high" />
+        </span>
+        <span class="face back">
+          <img src="/brand/kadvora-seal.webp" width="760" height="760" alt="Kadvora" decoding="async" fetchpriority="low" />
+        </span>
+      </span>
+      <span class="turn-hint" aria-hidden="true">
+        <Rotate3D size={20} />
+      </span>
+    </button>
+    <nav class="profiles" aria-label={dict.hero.profiles}>
+      <ExternalLink locale={locale} href={profile.links.personalGithub}>GitHub</ExternalLink>
+      <ExternalLink locale={locale} href={profile.links.linkedin}>LinkedIn</ExternalLink>
+    </nav>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const portrait = document.querySelector<HTMLButtonElement>('[data-portrait]');
+    if (portrait) {
+      portrait.disabled = false;
+      portrait.addEventListener('click', () => {
+        const flipped = portrait.classList.toggle('flipped');
+        const label = flipped ? portrait.dataset.back : portrait.dataset.front;
+        portrait.title = label ?? '';
+        portrait.setAttribute('aria-label', portrait.title);
+      });
+
+      const allowTilt = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+      portrait.addEventListener('pointermove', (event) => {
+        if (!allowTilt.matches) return;
+        const rect = portrait.getBoundingClientRect();
+        portrait.style.setProperty('--tilt-x', `${(.5 - (event.clientY - rect.top) / rect.height) * 9}deg`);
+        portrait.style.setProperty('--tilt-y', `${((event.clientX - rect.left) / rect.width - .5) * 10}deg`);
+      });
+      portrait.addEventListener('pointerleave', () => {
+        portrait.style.removeProperty('--tilt-x');
+        portrait.style.removeProperty('--tilt-y');
+      });
+    }
+  });
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    column-gap: 5%;
+    padding-block: clamp(3rem, min(6vw, 6.7svh), 6rem);
+    align-items: center;
+  }
+
+  h1 {
+    align-self: end;
+    font-size: clamp(3rem, min(6.45vw, max(4.25rem, 7.6svh)), 6rem);
+    line-height: .96;
+    letter-spacing: -.04em;
+    font-weight: 700;
+  }
+  h1 span { display: block; }
+
+  .intro {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+
+  .role {
+    text-wrap: balance;
+    margin-top: 1.5rem;
+    color: var(--accent-text);
+    font-size: clamp(1rem, min(1.4vw, 1.7svh), 1.25rem);
+    font-weight: 600;
+  }
+
+  .intro-text {
+    margin-top: .75rem;
+    font-size: clamp(1rem, 1.3vw, 1.18rem);
+    color: var(--fg-muted);
+    max-width: 48ch;
+    text-wrap: pretty;
+  }
+
+  .facts {
+    margin-top: 1.5rem;
+    color: var(--fg-muted);
+    font-size: .875rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem 1.6rem;
+  }
+  .facts li { display: flex; align-items: center; gap: .5rem; }
+  .facts :global(svg) { flex-shrink: 0; color: var(--accent-text); }
+  .availability { text-wrap: balance; }
+  .availability-dot {
+    flex: none;
+    width: .625rem;
+    height: .625rem;
+    margin-inline: .1875rem;
+    border-radius: 50%;
+    background: #167747;
+  }
+  :global([data-theme="dark"]) .availability-dot { background: #50cf8a; }
+  .facts a { display: flex; flex-wrap: wrap; column-gap: .85rem; }
+  .language { white-space: nowrap; }
+  .language abbr { color: var(--fg); font-weight: 600; text-decoration: none; }
+  .identity {
+    grid-area: 1 / 2 / 3;
+    justify-self: center;
+    width: min(91%, clamp(19rem, 34svh, 27rem));
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+  }
+  .profiles { display: flex; align-items: center; gap: 1.65rem; }
+  .profiles :global(a) { font-size: .875rem; }
+  .intro .text-link:hover :global(svg) { transform: translateY(3px); }
+  .portrait {
+    --shape: polygon(0 0, 84% 0, 100% 16%, 100% 100%, 16% 100%, 0 84%);
+    width: 100%;
+    aspect-ratio: 1;
+    position: relative;
+    perspective: 1100px;
+    outline-offset: 10px;
+  }
+
+  .portrait::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    clip-path: var(--shape);
+    transform: translate(3%, 3%);
+    transition: transform 360ms ease;
+  }
+
+  .turn, .face { position: absolute; inset: 0; }
+  .turn {
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--tilt-y, 0deg) + var(--angle, 0deg)));
+    transition: transform .6s cubic-bezier(.16, .84, .26, 1);
+  }
+  .flipped { --angle: 180deg; }
+  .face {
+    clip-path: var(--shape);
+    backface-visibility: hidden;
+    background: var(--kadvora-graphite);
+  }
+  .face img { width: 100%; height: 100%; object-fit: cover; }
+  .back { transform: rotateY(180deg); }
+  .turn-hint {
+    position: absolute;
+    bottom: 4%;
+    right: 4%;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    width: clamp(2.5rem, 3.2vw, 3rem);
+    background: var(--kadvora-ivory);
+    color: var(--kadvora-graphite);
+    border-radius: 50%;
+    transition: transform .32s ease;
+  }
+  .portrait:disabled .turn-hint { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .portrait:hover::before { transform: translate(4%, 4%); }
+    .portrait:hover .turn-hint { transform: rotate(-24deg); }
+    :global(html:not([data-translating])) .portrait { animation: stamp .75s cubic-bezier(.2, .8, .26, 1); }
+    @keyframes stamp {
+      from { transform: translate(2%, 1%) rotate(2deg) scale(.93); opacity: .6; }
+    }
+  }
+
+  @media (max-width: 600px) {
+    .facts { font-size: .8125rem; }
+    .facts a { column-gap: .6rem; }
+  }
+  @media (max-width: 760px) {
+    .hero {
+      grid-template-columns: 1fr 30%;
+      column-gap: 3%;
+      padding-block: 2.75rem;
+    }
+    h1 { font-size: clamp(1.7rem, 9.35vw, 4.25rem); align-self: center; }
+    .intro { grid-area: 2 / 1 / 3 / 3; }
+    .identity { display: contents; }
+    .profiles { grid-area: 3 / 1 / 4 / 3; margin-top: .55rem; gap: 1.5rem; }
+    .portrait { justify-self: center; grid-area: 1 / 2; width: 95%; }
+    .turn-hint { width: 1.75rem; right: -6px; bottom: -6px; box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 1px var(--kadvora-border-light); }
+    .turn-hint :global(svg) { width: 16px; }
+    .role { margin-top: 1.5rem; }
+  }
+</style>

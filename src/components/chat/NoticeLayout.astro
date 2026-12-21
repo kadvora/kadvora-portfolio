@@ -1,0 +1,33 @@
+---
+import { getDictionary } from '@/i18n';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { publicNotice } from '@/lib/legal';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+  heading: string;
+  description: string;
+}
+
+const { locale, heading, description } = Astro.props;
+const dict = getDictionary(locale);
+const { date } = publicNotice(locale);
+---
+
+<BaseLayout locale={locale} title={`${heading} — Kadvora`} description={description}>
+  <article class="page-width py-12 sm:py-20">
+    <a class="text-link" href={`/${locale}/`}>{dict.projects.back}</a>
+    <h1 class="mt-4 text-4xl font-bold sm:text-6xl">{heading}</h1>
+    {date && <p class="mt-4 text-sm text-[var(--fg-muted)]">{dict.legal.updated} <time datetime={date}>{new Date(date).toLocaleDateString(locale,{dateStyle:'long', timeZone:'UTC'})}</time></p>}
+    <slot />
+  </article>
+</BaseLayout>
+<style>
+  article { max-width: 46rem; overflow-wrap: anywhere; }
+  article :global(h2) { font-size: 1.5rem; font-weight: 700; margin-block: 2rem .75rem; line-height: 1.25; }
+  article :global(p) { margin-top: .75rem; line-height: 1.72; }
+  article :global(a), article :global(button) { color: var(--accent-text); text-decoration: underline; text-underline-offset: .2em; }
+  article :global(code) { font-size: .9em; }
+  article :global(button) { min-height: 44px; }
+</style>

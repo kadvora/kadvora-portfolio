@@ -1,0 +1,73 @@
+{
+  "name": "@kadvora/portfolio",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4322",
+    "build": "astro check && astro build",
+    "preview": "PORTFOLIO_PREVIEW=1 CHAT_MODE=mock PORT=4321 node scripts/serve.mjs",
+    "typecheck": "astro check && tsc --noEmit",
+    "check:source": "node scripts/check-source.mjs",
+    "check:staged": "node scripts/check-source.mjs --staged",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "chat:reports": "node scripts/chat-reports.mjs",
+    "predev": "node scripts/project-images.mjs",
+    "prebuild": "node scripts/project-images.mjs",
+    "start": "node scripts/serve.mjs",
+    "admin:password": "node scripts/admin-password.mjs",
+    "test:panel": "node scripts/verify-panel.mjs",
+    "measure": "node scripts/measure.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.1",
+    "@astrojs/react": "^7.1.10",
+    "@fontsource-variable/bricolage-grotesque": "^5.2.5",
+    "@fontsource-variable/inter": "^5.2.5",
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "@google-cloud/firestore": "^8.7.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "argon2": "^0.44.0",
+    "astro": "^7.5.2",
+    "jose": "^6.3.1",
+    "google-auth-library": "^10.5.0",
+    "js-yaml": "^4.1.0",
+    "lucide-react": "^0.525.0",
+    "motion": "^12.15.0",
+    "nodemailer": "^10.6.8",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sharp": "^0.35.6",
+    "sirv": "^3.0.2",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@eslint/js": "^9.30.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "eslint": "^9.30.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.6.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.35.1",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "svgo": {
+      "css-what": "8.1.0",
+      "css-select": {
+        "css-what": "8.1.0"
+      }
+    }
+  }
+}

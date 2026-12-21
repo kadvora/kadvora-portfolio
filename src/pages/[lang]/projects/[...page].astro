@@ -1,0 +1,121 @@
+---
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ExternalLink from '@/components/ExternalLink.astro';
+import { isActiveLocale, getDictionary } from '@/i18n';
+import { catalogGroups, catalogPath } from '@/lib/content/catalog';
+import Thumbnail from '@/components/projects/Thumbnail.astro';
+import { getProfile, getProjects } from '@/lib/content/loader';
+import { pickText } from '@/lib/schemas/content';
+
+export const prerender = false;
+const locale = Astro.params.lang;
+if (!isActiveLocale(locale)) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+const groups = catalogGroups(getProjects());
+const path = Astro.params.page ? `projects/${Astro.params.page}/` : 'projects/';
+const match = groups.flatMap(({ filter, pages }) =>
+  pages.map(({ page, items }) => ({ filter, page, items, total: pages.length })),
+).find(({ page, filter }) => catalogPath(page, filter) === path);
+if (!match) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+const { filter, page, items, total } = match;
+const tabs = groups.map(({ filter, count }) => ({ filter, count }));
+const dict = getDictionary(locale);
+const copy = dict.projects;
+const href = (number: number) => `/${locale}/${catalogPath(number, filter)}`;
+const origin = filter === 'all' ? 'catalog' : filter;
+const title = [copy.all, filter !== 'all' && copy.filters[filter], total > 1 && `${copy.page} ${page}`, 'Alberto Brunet Llinas'].filter(Boolean).join(' · ');
+---
+<BaseLayout locale={locale} title={title}>
+  <article class="page-width pt-9 pb-20 sm:pt-12">
+    <a class="text-link text-sm" href={`/${locale}/#projects`}><ArrowLeft size={16} aria-hidden="true" />{copy.back}</a>
+    <div class="mt-7 mb-6 flex flex-col items-start justify-between gap-x-6 gap-y-2 sm:flex-row sm:items-baseline">
+      <h1 class="section-title">{copy.all}</h1>
+      <ExternalLink locale={locale} href={getProfile().links.github}>{copy.org}</ExternalLink>
+    </div>
+    {tabs.length > 1 && (
+      <nav class="filters" aria-label={copy.filterLabel}>
+        {tabs.map((tab) => (
+          <a href={`/${locale}/${catalogPath(1, tab.filter)}`} aria-current={tab.filter === filter ? 'true' : undefined}>
+            {copy.filters[tab.filter]} <span>{tab.count}</span>
+          </a>
+        ))}
+      </nav>
+    )}
+    <ul class="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+      {items.map((item) => (
+        <li data-catalog-item id={item.slug}>
+          <a class="entry group" data-thumbnail={Boolean(item.gallery?.length || item.coverImage) || undefined} href={`/${locale}/projects/${item.slug}/?from=${origin}`}>
+            <Thumbnail project={item} width={216} />
+            <div>
+              <p class="mb-1 text-sm text-[var(--accent-text)]">
+                {item.stage === 'published' ? copy.published : copy.filters.development}
+                <span class="text-[var(--fg-muted)]"> · {pickText(item.categoryLabel, locale)}</span>
+              </p>
+              <h2 class="text-2xl font-bold transition-colors group-hover:text-[var(--accent-text)] sm:text-3xl">{item.title}</h2>
+              <p class="mt-2 max-w-[68ch] text-[var(--fg-muted)]">{pickText(item.stage === 'development' ? item.tagline : item.summary, locale)}</p>
+            </div>
+            <ArrowRight size={22} aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+    {total > 1 && (
+      <nav aria-label={copy.all} class="pager mt-7 flex flex-wrap items-center justify-center gap-2">
+        {page > 1 && <a rel="prev" href={href(page - 1)} aria-label={copy.prevPage}><ChevronLeft size={19} aria-hidden="true" /></a>}
+        {Array.from({ length: total }, (_, i) => i + 1).filter((i) => Math.abs(i - page) <= 2).map((i) => (
+          <a href={href(i)} aria-current={page === i ? 'page' : undefined} aria-label={`${copy.page} ${i}`}>{i}</a>
+        ))}
+        {page < total && <a rel="next" href={href(page + 1)} aria-label={copy.nextPage}><ChevronRight size={19} aria-hidden="true" /></a>}
+      </nav>
+    )}
+  </article>
+</BaseLayout>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(.625rem, 3vw, 2.25rem);
+    font-size: clamp(.85rem, 2vw, 1rem);
+  }
+  .filters a {
+    display: inline-flex;
+    align-items: baseline;
+    padding-block: .8rem;
+    gap: .38rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    border-bottom: 2px solid transparent;
+    transition: color .18s ease, border-color .18s ease;
+  }
+  @media (max-width: 380px) {
+    .filters { font-size: .8125rem; gap: .65rem; }
+    .filters a { gap: .22rem; }
+  }
+  .filters span { font: 500 .78em var(--font-mono); }
+  .filters a:hover, .filters [aria-current] { color: var(--accent-text); }
+  .filters [aria-current] { border-color: var(--accent); }
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    padding-block: 1.65rem;
+  }
+  .entry :global(svg) { color: var(--accent-text); }
+  .pager a { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 50%; }
+  .pager a:hover { background: var(--accent-tint); }
+  .pager [aria-current] { background: var(--accent); color: var(--accent-fg); }
+  @media (min-width: 700px) {
+    .entry[data-thumbnail] { grid-template-columns: min(22%, 216px) minmax(0, 1fr) auto; }
+  }
+  @media (max-width: 699px) {
+    .entry :global(picture) { display: none; }
+    .entry { padding-block: 1.2rem; }
+    .entry p { font-size: .9rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .entry :global(svg) { transition: transform 180ms ease; }
+    .entry:hover :global(svg) { transform: translateX(5px); }
+  }
+</style>

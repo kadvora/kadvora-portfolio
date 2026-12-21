@@ -1,0 +1,27 @@
+---
+import { getDictionary, isActiveLocale } from '@/i18n';
+import { publicNotice } from '@/lib/legal';
+import { getProfile } from '@/lib/content/loader';
+import NoticeLayout from '@/components/chat/NoticeLayout.astro';
+import ExternalLink from '@/components/ExternalLink.astro';
+
+export const prerender = false;
+const locale = Astro.params.lang;
+if (!isActiveLocale(locale)) return new Response(null, {status:404});
+const { legal: copy, footer } = getDictionary(locale);
+const { summary, details } = publicNotice(locale);
+const profile = getProfile();
+const email = summary.email || profile.links.email;
+---
+<NoticeLayout locale={locale} heading={footer.legal} description={copy.description}>
+  {summary.owner && <h2>{copy.owner}</h2>}
+  {summary.owner && <p>{summary.owner}</p>}
+  {details && <p>{details}</p>}
+  <h2>{copy.contact}</h2>
+  <div class="flex flex-wrap items-center gap-x-6">
+    <a href={`mailto:${email}`}>{email}</a>
+    <ExternalLink locale={locale} href={profile.links.linkedin}>LinkedIn</ExternalLink>
+  </div>
+  <p>{copy.licence}</p>
+  <p><a href={`/${locale}/privacy/`}>{footer.privacy}</a></p>
+</NoticeLayout>

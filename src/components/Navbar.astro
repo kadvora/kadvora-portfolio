@@ -1,0 +1,318 @@
+---
+import { getDictionary, switchLocalePath } from '@/i18n';
+import { getProjects } from '@/lib/content/loader';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+  pathname: string;
+}
+
+const { locale, pathname } = Astro.props;
+const dict = getDictionary(locale);
+
+const esHref = switchLocalePath(pathname, 'es');
+const enHref = switchLocalePath(pathname, 'en');
+
+const navItems = [
+  ...(getProjects().length ? [{ href: `/${locale}/#projects`, label: dict.nav.projects }] : []),
+  { href: `/${locale}/#focus`, label: dict.nav.focus },
+  { href: `/${locale}/#background`, label: dict.nav.education },
+  { href: `/${locale}/#contact`, label: dict.nav.contact },
+];
+---
+
+<header
+  class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]"
+>
+  <div class="page-width flex h-[72px] items-center justify-between gap-1">
+    <a href={`/${locale}/`} class="min-w-0">
+      <picture class="theme-only-dark align-middle">
+        <source media="(max-width: 364px)" srcset="/brand/kadvora-mark-dark.svg" />
+        <img src="/brand/kadvora-logo-horizontal-dark.svg" alt="Kadvora" width="144" height="40" class="w-10 min-[365px]:w-[clamp(96px,32vw,144px)]" />
+      </picture>
+      <picture class="theme-only-light align-middle">
+        <source media="(max-width: 364px)" srcset="/brand/kadvora-mark-light.svg" />
+        <img src="/brand/kadvora-logo-horizontal-light.svg" alt="Kadvora" width="144" height="40" class="w-10 min-[365px]:w-[clamp(96px,32vw,144px)]" />
+      </picture>
+    </a>
+
+    <nav aria-label={dict.nav.primaryAria} class="hidden items-center gap-5 lg:flex xl:gap-9">
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            data-section-link
+            class="text-sm font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-0 sm:gap-2">
+      <div
+        class="inline-flex items-center text-sm font-medium"
+        role="group"
+        aria-label={dict.nav.languageAria}
+      >
+        <a
+          href={esHref}
+          hreflang="es"
+          lang="es"
+          aria-label="ES · Español"
+          aria-current={locale === 'es' ? 'page' : undefined}
+          class:list={[
+            'inline-flex min-h-11 min-w-8 items-center justify-center transition-colors',
+            locale === 'es'
+              ? 'font-bold text-[var(--accent-text)] underline underline-offset-4'
+              : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+          ]}
+        >
+          ES
+        </a>
+        <a
+          href={enHref}
+          hreflang="en"
+          lang="en"
+          aria-label="EN · English"
+          aria-current={locale === 'en' ? 'page' : undefined}
+          class:list={[
+            'inline-flex min-h-11 min-w-8 items-center justify-center transition-colors',
+            locale === 'en'
+              ? 'font-bold text-[var(--accent-text)] underline underline-offset-4'
+              : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+          ]}
+        >
+          EN
+        </a>
+      </div>
+
+      <button
+        type="button"
+        data-theme-toggle
+        data-label-light={dict.nav.switchToLight}
+        data-label-dark={dict.nav.switchToDark}
+        aria-label={dict.nav.switchToLight}
+        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:border-[var(--fg-muted)] hover:bg-[var(--elevated)]"
+      >
+        <!-- Sun icon shown in dark mode (click switches to light) -->
+        <svg
+          class="theme-only-dark h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <!-- Moon icon shown in light mode (click switches to dark) -->
+        <svg
+          class="theme-only-light h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <slot />
+
+      <button
+        type="button"
+        id="mobile-nav-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav-panel"
+        aria-label={dict.nav.openMenu}
+        data-open-label={dict.nav.openMenu}
+        data-close-label={dict.nav.closeMenu}
+        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--fg)] transition-colors hover:border-[var(--fg-muted)] lg:hidden"
+      >
+        <svg
+          data-menu-icon="open"
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="4" x2="20" y1="7" y2="7"></line>
+          <line x1="4" x2="20" y1="12" y2="12"></line>
+          <line x1="4" x2="20" y1="17" y2="17"></line>
+        </svg>
+        <svg
+          data-menu-icon="close"
+          class="hidden h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="mobile-nav-panel"
+    hidden
+    class="border-t border-[var(--border)] bg-[var(--bg)] px-4 py-4 lg:hidden"
+  >
+    <nav aria-label={dict.nav.mobileNavAria} class="flex flex-col gap-1">
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            data-section-link
+            data-mobile-nav-link
+            class="min-h-[42px] flex items-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+
+  <noscript>
+    <nav
+      aria-label={dict.nav.mobileNavAria}
+      class="flex gap-4 overflow-x-auto border-t border-[var(--border)] px-4 py-2.5 text-sm lg:hidden"
+    >
+      {
+        navItems.map((item) => (
+          <a href={item.href} class="shrink-0 font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]">
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+  </noscript>
+</header>
+
+<script>
+  import { setupLanguageSwitch } from '@/lib/reading-position';
+  setupLanguageSwitch();
+</script>
+
+<script is:inline data-astro-rerun>
+  (() => {
+    const syncThemeButtonLabel = () => {
+      const btn = document.querySelector('[data-theme-toggle]');
+      if (!(btn instanceof HTMLElement)) return;
+      const isDark = document.documentElement.dataset.theme !== 'light';
+      btn.setAttribute(
+        'aria-label',
+        isDark ? btn.dataset.labelLight || 'Switch to light mode' : btn.dataset.labelDark || 'Switch to dark mode',
+      );
+    };
+
+    syncThemeButtonLabel();
+
+    const themeToggle = document.querySelector('[data-theme-toggle]');
+    themeToggle?.addEventListener('click', () => {
+      const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      const meta = document.getElementById('kadvora-theme-color');
+      if (meta) {
+        meta.setAttribute('content', next === 'light' ? '#F5F3EF' : '#0F0F12');
+      }
+      try {
+        window.localStorage.setItem('kadvora-theme', next);
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      syncThemeButtonLabel();
+    });
+
+    const menuToggle = document.getElementById('mobile-nav-toggle');
+    const menuPanel = document.getElementById('mobile-nav-panel');
+    if (menuToggle && menuPanel) {
+      const openIcon = menuToggle.querySelector('[data-menu-icon="open"]');
+      const closeIcon = menuToggle.querySelector('[data-menu-icon="close"]');
+
+      const setMenuOpen = (open) => {
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute(
+          'aria-label',
+          open
+            ? menuToggle.dataset.closeLabel || 'Close menu'
+            : menuToggle.dataset.openLabel || 'Open menu',
+        );
+        menuPanel.hidden = !open;
+        openIcon?.classList.toggle('hidden', open);
+        closeIcon?.classList.toggle('hidden', !open);
+      };
+
+      const events = new AbortController();
+      const { signal } = events;
+      document.addEventListener('astro:before-swap', () => events.abort(), { once: true });
+      const dismissOutside = (event) => {
+        if (!menuPanel.hidden && !menuPanel.contains(event.target) && !menuToggle.contains(event.target)) {
+          setMenuOpen(false);
+        }
+      };
+      document.addEventListener('pointerdown', dismissOutside, {signal});
+      document.addEventListener('focusin', dismissOutside, {signal});
+
+      menuToggle.addEventListener('click', () => {
+        const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+        setMenuOpen(!isOpen);
+      });
+
+      menuPanel.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+        link.addEventListener('click', () => setMenuOpen(false));
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+          setMenuOpen(false);
+          menuToggle.focus();
+        }
+      }, {signal});
+    }
+  })();
+</script>
+
+<style>
+  [data-section-link] { position: relative; }
+  [data-section-link][aria-current="location"] { color: var(--accent-text); }
+  @media (min-width: 1024px) {
+    [data-section-link]::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -7px;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transition: transform 230ms ease;
+    }
+    [data-section-link][aria-current="location"]::after { transform: scaleX(1); }
+  }
+</style>

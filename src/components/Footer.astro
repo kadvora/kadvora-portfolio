@@ -1,0 +1,49 @@
+---
+import { getDictionary } from '@/i18n';
+import { getProfile } from '@/lib/content/loader';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const {footer, nav} = getDictionary(locale);
+const profile = getProfile();
+const year = new Intl.DateTimeFormat('es', { timeZone: 'Europe/Madrid', year: 'numeric' }).format();
+---
+
+<footer class="border-t border-[var(--border)] bg-[var(--bg)] py-8">
+  <div class="page-width">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
+      <a href={`/${locale}/`} class="text-link">{profile.brandName}</a>
+      <p class="text-sm text-[var(--fg-muted)]">© <span data-portfolio-year>{year}</span> {profile.fullName}</p>
+      <a href="#main-content" class="text-link sm:ml-auto">{footer.top}</a>
+    </div>
+    <nav aria-label={footer.links} class="mt-2 flex flex-wrap gap-x-6 text-sm text-[var(--fg-muted)]">
+      <a href={`/${locale}/legal/`}>{footer.legal}</a>
+      <a href={`/${locale}/privacy/`}>{footer.privacy}</a>
+      <a href={`/${locale}/privacy/#storage`}>{footer.storage}</a>
+      <a href={`/${locale}/#contact`}>{nav.contact}</a>
+      <button type="button" data-chat-rights hidden>{footer.manage}</button>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  nav a, nav button:not([hidden]) { display: inline-flex; min-height: 44px; align-items: center; }
+  nav :is(a,button):hover { color: var(--accent-text); text-decoration: underline; }
+  @media (min-width: 1280px) { nav { padding-right: 5rem; } }
+</style>
+<script>
+  const year = new Intl.DateTimeFormat('es', { timeZone: 'Europe/Madrid', year: 'numeric' });
+  function updateYear() {
+    const target = document.querySelector('[data-portfolio-year]');
+    if (target) target.textContent = year.format();
+  }
+  updateYear();
+  document.addEventListener('astro:page-load', updateYear);
+  document.addEventListener('visibilitychange', updateYear);
+  window.addEventListener('pageshow', updateYear);
+  window.addEventListener('focus', updateYear);
+</script>

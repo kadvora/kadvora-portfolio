@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.astro/
+.output/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+.ssh/
+.npmrc
+.netrc
+.envrc
+*.keystore
+*.sql
+*.dump
+*.db
+*.db-*
+*.har
+*.bundle
+*.service-account.json
+service-account*.json
+credentials.json
+playwright-report/
+test-results/
+gha-creds-*.json
+.wrangler/
+**/.dev.vars
+**/.dev.vars.*
+**/*.sqlite*
+/infra/private/
+/infra/cloud-run.rendered.yaml
+/infra/worker/.wrangler*.toml
+/infra/worker/wrangler*.toml
+/infra/worker/wrangler*.json*
+/infra/*.rendered.*
+/infra/cloud-run*.yaml
+*.tfstate*
+*.tfvars
+*.p12
+*.pfx
+
+# Agent worktrees & scratch
+.pm-worktrees/
+.playwright-mcp/
+coverage/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Local chat counters and voluntary reports
+.chat-data/
+
+/private-assets/images/projects/**/*-preview-*.*
+/public/brand/kadvora-seal.webp

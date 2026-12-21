@@ -1,0 +1,93 @@
+---
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/inter';
+import '@/styles/global.css';
+import { getProfile } from '@/lib/content/loader';
+
+const profile = getProfile();
+const siteOrigin = Astro.site?.origin ?? 'https://kadvora.com';
+const esUrl = new URL('/es/', siteOrigin).toString();
+const enUrl = new URL('/en/', siteOrigin).toString();
+---
+
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{profile.fullName} — {profile.brandName}</title>
+    <meta
+      name="description"
+      content="Portfolio profesional de Alberto Brunet Llinas, fundador de Kadvora."
+    />
+    <link rel="canonical" href={esUrl} />
+    <link rel="alternate" hreflang="es" href={esUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={esUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+
+    <script is:inline>
+      (() => {
+        try {
+          const savedTheme = window.localStorage.getItem('kadvora-theme');
+          if (savedTheme === 'light' || savedTheme === 'dark') {
+            document.documentElement.dataset.theme = savedTheme;
+          } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+            document.documentElement.dataset.theme = 'light';
+          }
+        } catch {
+          // Keep default dark theme
+        }
+
+        const lang = (navigator.language || 'es').toLowerCase();
+        const target = lang.startsWith('en') ? '/en/' : '/es/';
+        window.location.replace(target);
+      })();
+    </script>
+
+    <noscript>
+      <meta http-equiv="refresh" content="0;url=/es/" />
+    </noscript>
+  </head>
+  <body class="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 text-[var(--fg)]">
+    <main class="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+      <img
+        src="/brand/kadvora-mark-dark.svg"
+        alt="Kadvora"
+        width="40"
+        height="40"
+        class="theme-only-dark mx-auto h-10 w-10"
+      />
+      <img
+        src="/brand/kadvora-mark-light.svg"
+        alt="Kadvora"
+        width="40"
+        height="40"
+        class="theme-only-light mx-auto h-10 w-10"
+      />
+      <h1 class="font-display mt-4 text-xl font-bold text-[var(--fg)]">
+        {profile.fullName}
+      </h1>
+      <p class="mt-2 text-sm text-[var(--fg-muted)]">
+        Selecciona tu idioma / Choose your language
+      </p>
+      <div class="mt-6 flex items-center justify-center gap-3">
+        <a
+          href="/es/"
+          hreflang="es"
+          class="btn-accent rounded-xl px-5 py-2.5 text-sm font-semibold no-underline"
+        >
+          Español
+        </a>
+        <a
+          href="/en/"
+          hreflang="en"
+          class="btn-secondary rounded-xl px-5 py-2.5 text-sm font-semibold no-underline"
+        >
+          English
+        </a>
+      </div>
+    </main>
+  </body>
+</html>

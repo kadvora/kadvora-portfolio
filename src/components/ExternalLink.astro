@@ -1,0 +1,19 @@
+---
+import { ArrowUpRight } from 'lucide-react';
+import { getDictionary } from '@/i18n';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+  href: string;
+}
+
+const { locale, href } = Astro.props;
+const hint = getDictionary(locale).nav.opensInNewTab;
+---
+
+<a class="text-link" href={href} target="_blank" rel="noopener noreferrer" title={hint}>
+  <slot />
+  <ArrowUpRight size={16} aria-hidden="true" />
+  <span class="sr-only">{hint}</span>
+</a>

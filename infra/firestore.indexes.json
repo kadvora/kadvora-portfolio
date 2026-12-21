@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup":"portfolio","fieldPath":"payload","indexes":[]},
+    {"collectionGroup":"portfolio","fieldPath":"expiresAt","ttl":true,"indexes":[{"order":"ASCENDING","queryScope":"COLLECTION"}]}
+  ]
+}

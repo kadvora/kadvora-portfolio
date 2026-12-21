@@ -1,0 +1,239 @@
+fullName: Alberto Brunet Llinas
+brandName: Kadvora
+role:
+  es: Ingeniero de software y fundador de Kadvora
+  en: Software engineer and founder of Kadvora
+headline:
+  es: Desarrollo aplicaciones web, investigo fallos en producción y automatizo tareas repetitivas. En Kadvora comparto proyectos que nacen de una necesidad propia o de la curiosidad por probar una idea.
+  en: I build web apps, investigate production issues and automate repetitive tasks. On Kadvora I share personal projects, whether I needed a tool myself or just wanted to try out an idea.
+avatarSrc: /images/profile/alberto-brunet-llinas.jpg
+avatarAlt:
+  es: Retrato ilustrado de Alberto Brunet Llinas
+  en: Illustrated portrait of Alberto Brunet Llinas
+bio:
+  es: Empecé desarrollando tiendas Magento. Hoy combino el desarrollo web con la investigación de incidencias y la automatización de tareas de operaciones.
+  en: I started out building Magento stores. Today I combine web development with investigating incidents and automating operational tasks.
+career:
+  - company: NTT DATA
+    logo: /images/experience/ntt-data.svg
+    start: '2023-11'
+    role:
+      es: Magento Center Developer
+      en: Magento Center Developer
+    location:
+      es: España · En remoto
+      en: Spain · Remote
+    summary:
+      es: Empecé dando apoyo en operaciones. Con el tiempo pasé a investigar incidencias por mi cuenta y a formar a nuevos compañeros. Hoy también desarrollo funcionalidades de frontend y backend y automatizo tareas del equipo.
+      en: I joined the operations team to support a colleague. I went on to investigate incidents independently and train new teammates. I later took on frontend and backend development and started automating tasks.
+  - company: Hiberus
+    logo: /images/experience/hiberus.svg
+    start: '2022-07'
+    end: '2023-10'
+    role:
+      es: Desarrollador de Magento
+      en: Magento Developer
+    location:
+      es: Almería, España
+      en: Almería, Spain
+    summary:
+      es: Tras las prácticas de DAW, hice un curso en Hiberus. Allí conseguí mi primer empleo como desarrollador y aprendí a trabajar en equipo.
+      en: After my web development internship, I took a course at Hiberus and joined as a Magento developer. It was my first role on a software team.
+personal:
+  es: Monté un servidor en casa con Proxmox para alojar mis aplicaciones y las herramientas que uso a diario. Allí mantengo mis entornos de desarrollo en Linux y gestiono servicios de red como WireGuard y AdGuard.
+  en: I set up a home server with Proxmox to host my applications and the tools I use every day. It’s also where I run my Linux development environments and manage network services such as WireGuard and AdGuard.
+location:
+  es: España · En remoto
+  en: Spain · Remote
+availability:
+  es: Abierto a ofertas de empleo y proyectos
+  en: Open to engineering roles and client projects
+pillars:
+  - id: development
+    title:
+      es: Desarrollo web e integraciones
+      en: Web development and integrations
+    summary:
+      es: Desarrollo aplicaciones web desde el diseño de la base de datos hasta la interfaz de usuario. Implemento la lógica de negocio e integro servicios externos mediante APIs y webhooks. En tiendas Magento B2B y B2C he creado flujos de compra a medida y un módulo para gestionar un blog desde el panel de administración.
+      en: I build web applications from the database schema to the user interface. I implement business logic and connect external services through APIs and webhooks. For B2B and B2C Magento stores, I’ve built custom checkout flows and a module that lets staff manage a blog from the admin panel.
+    example:
+      title:
+        es: Cómo conecté una web de torneos con PUBG
+        en: Connecting a tournament site to PUBG
+      detail:
+        es: Integré la API de PUBG en la plataforma de torneos que desarrollé para mantener al día la información de cada torneo. Desde la propia web podía consultar los datos de cada partida y de los jugadores que participaron en ella.
+        en: I integrated the PUBG API into the tournament platform I built. I could retrieve match and player data directly from the game to keep the tournament information up to date.
+  - id: operations
+    title:
+      es: Operaciones en producción
+      en: Production operations
+    summary:
+      es: Primero identifico cuándo empezó el fallo y si hay antecedentes. Cruzo las trazas de las peticiones con los registros y las métricas de cada servicio. Compruebo si el inicio del problema coincide con un despliegue o un cambio de configuración. Una vez localizada la causa, pruebo la corrección o comparto las evidencias con el equipo responsable.
+      en: I start by finding out when the issue began and whether it’s happened before. I compare request traces with logs and metrics from each service and check whether the first errors coincided with a deployment or configuration change. Once I’ve identified the cause, I test the fix or share the evidence with the team responsible.
+    example:
+      title:
+        es: Por qué creé LockSonar
+        en: Why I built LockSonar
+      detail:
+        es: Al revisar un aviso de seguridad de Magento, quería saber enseguida si afectaba a la tienda y qué parche faltaba. Creé LockSonar para poder comprobarlo desde el panel de administración.
+        en: When a Magento security advisory came out, I wanted to know right away whether it affected the store and which patch was missing. I built LockSonar to answer those questions from the admin panel.
+    project: locksonar
+  - id: automation
+    title:
+      es: Automatización e IA
+      en: Automation and AI
+    summary:
+      es: Cada vez que reaparecía una incidencia conocida, repetíamos la misma investigación. Automaticé el análisis de los registros para que el informe indicara qué había fallado, cómo comprobarlo y a qué equipo avisar.
+      en: Every time a familiar incident came back, we repeated the same investigation. I automated the log analysis so the team received a report with the cause, the evidence and who to contact.
+    example:
+      title:
+        es: Cómo trabajo con agentes de IA
+        en: How I work with AI agents
+      detail:
+        es: Defino el problema y preparo un plan con los agentes. Les delego parte del desarrollo y de las pruebas. Antes de aceptar los cambios, compruebo que la solución funciona, reviso el diseño y evalúo el rendimiento y la seguridad.
+        en: I define the problem and plan the work with AI agents. I delegate parts of development and testing. Before accepting changes, I check that the solution works, review the design and assess performance and security.
+    project: kadvora-project-manager
+automations:
+  - title:
+      es: Detección temprana de incidencias
+      en: Early incident detection
+    detail:
+      es: He desarrollado alertas que buscan señales de fallo antes de que afecten a los clientes. Si el problema ya es visible, un aviso inmediato permite ofrecer ayuda sin esperar a que llegue una queja.
+      en: I’ve built alerts that look for signs of failure before customers are affected. If someone does run into trouble, an immediate notification lets a team offer help before a complaint comes in.
+  - title:
+      es: Diagnóstico de picos de CPU y memoria
+      en: CPU and memory spike diagnostics
+    detail:
+      es: Creé una herramienta que reúne los registros del intervalo en el que sube el consumo y destaca patrones de tráfico inusuales. Así es más fácil identificar qué peticiones conviene investigar.
+      en: I built a tool that collects logs from the time of a spike and flags unusual traffic patterns. That helps narrow down which requests to investigate.
+  - title:
+      es: Seguimiento de parches de seguridad
+      en: Tracking security patches
+    detail:
+      es: Automaticé la comparación de las versiones instaladas en distintos proyectos con los parches disponibles para Magento, Drupal y otras plataformas.
+      en: I automated checks that compare installed versions across projects with the patches available for Magento, Drupal and other platforms.
+  - title:
+      es: Acciones en directo a partir del audio
+      en: Triggering events from live audio
+    detail:
+      es: Automaticé la transcripción del audio de una emisión para detectar palabras clave. Cada coincidencia podía activar una acción en directo o mostrarse en un panel.
+      en: I automated live audio transcription to detect keywords. Each match could trigger an action during the stream or appear on a dashboard.
+languages:
+  - code: es
+    name:
+      es: Español
+      en: Spanish
+    levelShort:
+      es: Nativo
+      en: Native
+    levelLabel:
+      es: Nativo
+      en: Native
+    context:
+      es: Lengua materna; comunicación técnica y de negocio
+      en: Mother tongue; technical and business communication
+  - code: en
+    name:
+      es: Inglés
+      en: English
+    levelShort:
+      es: B2
+      en: B2
+    levelLabel:
+      es: B2 · Uso profesional
+      en: B2 · Professional use
+    context:
+      es: Uso diario en entorno laboral, documentación y reuniones técnicas
+      en: Daily professional working language for documentation and technical collaboration
+  - code: fr
+    name:
+      es: Francés
+      en: French
+    levelShort:
+      es: Conversacional
+      en: Conversational
+    levelLabel:
+      es: Conversacional
+      en: Conversational
+    context:
+      es: Entorno familiar francófono; comprensión y conversación fluida
+      en: French-speaking family background; comfortable conversational fluency
+chatbotTechnicalContext:
+  # Public answers available on request. Never add private interview notes here.
+  automation:
+    es: Alberto ha automatizado el análisis de errores recurrentes, las alertas de incidencias, el diagnóstico de picos de CPU y la revisión de parches en Magento y Drupal. También ha creado herramientas que activan acciones al detectar palabras clave en un directo.
+    en: Alberto has automated recurring error analysis, incident alerts, CPU spike diagnostics and patch checks for Magento and Drupal. He’s also built tools that trigger actions when a keyword comes up in a live stream.
+  workflow:
+    es: Alberto parte de problemas que conoce de primera mano. En LockSonar, él planteó la idea y trabajó con agentes de IA en la investigación, el análisis y el desarrollo. Quería comprobar qué parches necesitaba una tienda Magento y compartir la herramienta con otras personas que tuvieran la misma duda.
+    en: Alberto starts with problems he’s encountered himself. He came up with the idea for LockSonar and worked with AI agents on research, analysis and development. He wanted to check which patches a Magento store needed and share the tool with others facing the same question.
+  incidents:
+    es: Una solución temporal podía resolver el problema de un usuario y dejar abierta la causa. Cuando volvía a ocurrir, el equipo repetía la investigación. Alberto automatizó la revisión de los registros para reconocer los casos conocidos y preparar un informe con la causa, las pruebas y el equipo de destino. El equipo seguía encargándose de escalar la incidencia.
+    en: A workaround could help one user while leaving the underlying problem unresolved. Each recurrence meant repeating the investigation. Alberto automated the log review to identify known cases and prepare a report with the cause, the evidence and the team to contact. The team still handled the escalation.
+  liveMedia:
+    es: Alberto automatizó la captura y la transcripción del audio de una emisión. El sistema analizaba el texto, extraía palabras clave y las mostraba en un panel. Una palabra detectada podía activar una acción durante el directo. También trabajó con imágenes y vídeo para detectar eventos.
+    en: Alberto automated audio capture and transcription for live streams. The system analysed the transcript, extracted keywords and displayed them on a dashboard. A match could trigger an action during the stream. He also worked with images and video to detect events.
+  overview:
+    es: Alberto empezó como desarrollador de Magento en Hiberus. En NTT DATA pasó de dar apoyo en operaciones a investigar incidencias de forma autónoma y formar a nuevos compañeros. Hoy combina desarrollo web, diagnóstico con New Relic y Apigee y automatización con n8n y Python.
+    en: Alberto started as a Magento developer at Hiberus. At NTT DATA he went from supporting a colleague in operations to investigating incidents independently and training new teammates. Today he combines web development, troubleshooting with New Relic and Apigee, and automation with n8n and Python.
+  expertise:
+    magento:
+      es: Alberto ha desarrollado un módulo completo para crear y gestionar un blog dentro de Magento y ha creado nuevos flujos de checkout. También ha creado tareas cron, comandos de consola y observers. Trabaja habitualmente con PHP, JavaScript y Knockout.js.
+      en: Alberto built a complete Magento blog module and new checkout flows. He’s also written cron jobs, CLI commands and observers. He regularly works with PHP, JavaScript and Knockout.js.
+    coding:
+      es: Alberto elige el lenguaje según la tarea. Su mayor experiencia está en PHP y JavaScript, con Knockout.js en Magento. También ha trabajado con Laravel y Symfony, utiliza TypeScript en herramientas propias y recurre a Python para automatizaciones a medida.
+      en: Alberto chooses the language to fit the task. His strongest languages are PHP and JavaScript, with Knockout.js in Magento. He’s also used Laravel and Symfony, works with TypeScript on his own tools and uses Python for custom automation.
+    data:
+      es: Trabaja habitualmente con bases de datos. Tiene experiencia en diseño de esquemas, consultas SQL complejas y migraciones de datos.
+      en: He works with databases regularly and has experience designing schemas, writing complex SQL queries and migrating data.
+    integrations:
+      es: Ha trabajado con APIs REST, GraphQL, SOAP y webhooks. En su plataforma de torneos integró la API de PUBG para mantener la información del torneo al día con los datos de partidas y jugadores.
+      en: He’s worked with REST, GraphQL, SOAP and webhooks. He integrated the PUBG API into his tournament platform to keep tournament information up to date using match and player data.
+    diagnostics:
+      es: Alberto consulta antecedentes y sitúa el inicio del fallo. Contrasta los registros y las métricas de New Relic con cambios de código o configuración. Con las trazas de Apigee sigue las peticiones para identificar dónde se produce el error.
+      en: Alberto checks for past incidents and pinpoints when the failure started. He compares logs and New Relic metrics with code and configuration changes, then uses Apigee traces to see where a request failed.
+    delivery:
+      es: Tiene experiencia con Git, revisión de código, pruebas y CI/CD. Cuando prepara un parche, lo valida en un entorno de pruebas, documenta las evidencias y comprueba las funciones principales antes de preparar el despliegue. Si interviene otro equipo, coordina la resolución con él.
+      en: He has experience with Git, code review, testing and CI/CD. He validates patches in a test environment, documents the results and checks core functionality before preparing a release. He coordinates with other teams when needed.
+    automationDesign:
+      es: Alberto ha automatizado el análisis de registros y la generación de informes de incidencias. Utiliza n8n o desarrolla soluciones a medida con Python. Ha trabajado con procesamiento asíncrono, colas, tareas programadas, reintentos y recuperación ante errores. Los flujos internos de su trabajo son confidenciales.
+      en: Alberto has automated log analysis and incident reporting. He uses n8n or builds custom solutions in Python. He’s worked with asynchronous processing, queues, scheduled jobs, retries and error recovery. Internal workflows are confidential.
+    containers:
+      es: Alberto trabaja con Docker y Kubernetes. Prepara entornos mediante Dockerfiles y Docker Compose y utiliza contenedores para desplegar aplicaciones.
+      en: Alberto works with Docker and Kubernetes. He sets up environments with Dockerfiles and Docker Compose and uses containers to deploy applications.
+    cloud:
+      es: Alberto utiliza Google Cloud en proyectos personales. Ha explorado despliegues con Cloud Run y Cloud SQL, analítica con BigQuery y Looker Studio y asistentes con Vertex AI.
+      en: Alberto uses Google Cloud for personal projects. He’s explored deployment with Cloud Run and Cloud SQL, analytics with BigQuery and Looker Studio, and assistants with Vertex AI.
+    lab:
+      es: En su laboratorio doméstico, Alberto ha configurado un servidor con Proxmox, entornos Linux para desarrollo y alojamiento de aplicaciones y servicios como AdGuard y WireGuard.
+      en: In his home lab, Alberto set up a Proxmox server, Linux environments for development and self-hosting, and services such as AdGuard and WireGuard.
+    agents:
+      es: Alberto define el objetivo y prepara un plan con los agentes. Les delega tareas de implementación, configuración y pruebas. Antes de aceptar los cambios, comprueba el funcionamiento, revisa el diseño y evalúa el rendimiento y la seguridad. Ha trabajado con Codex, Antigravity, Claude y OpenCode, entre otras herramientas.
+      en: Alberto sets the goal and plans the work with AI agents. He delegates implementation, setup and testing. Before accepting changes, he checks functionality, reviews the design and assesses performance and security. He’s used Codex, Antigravity, Claude and OpenCode, among other tools.
+    aiApps:
+      es: Este asistente responde con información del portfolio. Puede identificar el tema de la pregunta mediante una API de IA o con reglas locales. Alberto también ha usado modelos locales para procesar audio y ha trabajado con MCP en Kadvora Project Manager.
+      en: This assistant answers from the portfolio. It can identify a question’s topic using an AI API or local rules. Alberto has also used local models to process audio and worked with MCP in Kadvora Project Manager.
+  primaryFocus:
+    - Magento 2 / Mage-OS / Adobe Commerce
+    - Production operations, New Relic, incident reporting and log analysis
+    - Workflow automation, developer tools and AI agents
+    - Full-stack web engineering
+  languagesAndTools:
+    - PHP 8.1–8.5 & Composer
+    - JavaScript, Knockout.js, TypeScript & React
+    - Laravel & Symfony
+    - Astro 5 & Tailwind CSS
+    - Python & Bash/Shell scripting
+    - Rust (exploratory/automation tools)
+    - SQL / MariaDB / PostgreSQL
+  infrastructure:
+    - Docker, Docker Compose & Kubernetes
+    - Linux (Ubuntu / Debian)
+    - GitHub Actions CI/CD
+    - Google Cloud (GCP) & Cloudflare
+    - New Relic, Apigee, Fastly & Upsun
+links:
+  website: https://kadvora.com
+  email: abrunetl@kadvora.com
+  github: https://github.com/kadvora
+  personalGithub: https://github.com/alberto-brunet-llinas
+  linkedin: https://www.linkedin.com/in/alberto-brunet-llinas-a5a5681b3/

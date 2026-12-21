@@ -1,0 +1,44 @@
+---
+import { getDictionary, isActiveLocale } from '@/i18n';
+import { publicNotice, reviewMode } from '@/lib/legal';
+import { getProfile } from '@/lib/content/loader';
+import NoticeLayout from '@/components/chat/NoticeLayout.astro';
+import ExternalLink from '@/components/ExternalLink.astro';
+
+export const prerender = false;
+const locale = Astro.params.lang;
+if (!isActiveLocale(locale)) return new Response(null, {status:404});
+const { privacy: copy, footer, assistant } = getDictionary(locale);
+const { summary, providers, retention } = publicNotice(locale);
+const {perMinute, perDay, strikes, banHours} = Astro.locals.settings;
+const mode = reviewMode();
+const email = summary.email || getProfile().links.email;
+---
+<NoticeLayout locale={locale} heading={footer.privacy} description={copy.description}>
+  <h2>{copy.controller}</h2>
+  {summary.owner && <p>{summary.owner}</p>}
+  <a href={`mailto:${email}`}>{email}</a>
+  <h2>{copy.processing}</h2>
+  <p>{copy.answers} {summary.basis}</p>
+  <p>{copy.routing} {summary.transfers}</p>
+  <h2>{copy.review}</h2>
+  <p>{copy[mode]}</p>
+  {mode !== 'off' && <p>{copy.report}</p>}
+  <p>{copy.delete}</p>
+  <button type="button" data-chat-rights hidden>{footer.manage}</button>
+  <h2>{copy.limits}</h2>
+  <p>{copy.security}</p>
+  <p>{assistant.usage.replace('{minutes}',String(perMinute)).replace('{days}',String(perDay))} {assistant.warningNote.replace('{count}',String(strikes)).replace('{hours}',String(banHours))}</p>
+  {(providers || retention) && <h2>{copy.providers}</h2>}
+  {providers && <p>{providers}</p>}
+  {retention && <p>{retention}</p>}
+  <h2 id="storage">{footer.storage}</h2>
+  <p>{copy.metrics}</p>
+  <p>{copy.device} <code>kadvora-theme</code></p>
+  <p>{copy.objection} <code>localStorage</code> · <code>kadvora-review-objection</code></p>
+  <p>{copy.erasure} <code>localStorage</code> · <code>kadvora-erasure-v1:*</code></p>
+  <p>{copy.tab} <code>sessionStorage</code> · <code>kadvora-greeting-seen</code>, <code>kadvora-chat-v4</code></p>
+  <h2>{copy.rights}</h2>
+  <p>{copy.requests} <ExternalLink locale={locale} href="https://www.aepd.es/">{copy.authority}</ExternalLink>.</p>
+  <a href={`/${locale}/legal/`}>{footer.legal}</a>
+</NoticeLayout>
