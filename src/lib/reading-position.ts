@@ -5,6 +5,7 @@ import { trackActiveSection } from './section-index';
 const anchors =
   'main, main section, main [data-reading-anchor], main [data-catalog-item], [data-layout="pair"] [data-slide]';
 const languageLinks = 'header a[hreflang]';
+const experienceToggle = '[data-experience-toggle]';
 
 function capturePosition() {
   const sections = Array.from(document.querySelectorAll<HTMLElement>(anchors));
@@ -12,6 +13,7 @@ function capturePosition() {
   let index = 0;
   let offset = -Infinity;
   sections.forEach((item, i) => {
+    if (!item.getClientRects().length) return;
     const top = item.getBoundingClientRect().top;
     if (top <= 110 && top >= offset) {
       index = i;
@@ -22,9 +24,10 @@ function capturePosition() {
     index,
     offset: sections[index].getBoundingClientRect().top,
     bottom: scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2,
-    details: Array.from(
-      document.querySelectorAll<HTMLDetailsElement>('main details'),
-      (item) => item.open,
+    details: Array.from(document.querySelectorAll<HTMLDetailsElement>('main details'), (item) => item.open),
+    expanded: Array.from(
+      document.querySelectorAll<HTMLButtonElement>(experienceToggle + '[aria-expanded="true"]'),
+      (button) => button.getAttribute('aria-controls'),
     ),
     project: document.querySelector<HTMLElement>('[data-current]')?.dataset.name,
     flipped: document.querySelector('[data-portrait]')?.classList.contains('flipped'),
@@ -45,6 +48,18 @@ export function setupLanguageSwitch() {
     saved = undefined;
     const root = document.querySelector<HTMLElement>('[data-project-carousel]');
     if (root) attachCarousel(root, position?.project ?? lastProject, page.signal);
+    document.querySelectorAll<HTMLButtonElement>(experienceToggle).forEach((button) => {
+      button.hidden = false;
+      const expanded = position?.expanded?.includes(button.getAttribute('aria-controls'));
+      button.setAttribute('aria-expanded', String(!!expanded));
+      button.addEventListener(
+        'click',
+        () => {
+          button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+        },
+        { signal: page.signal },
+      );
+    });
     if (position) {
       document.querySelectorAll<HTMLDetailsElement>('main details').forEach((item, index) => {
         item.open = position.details[index];

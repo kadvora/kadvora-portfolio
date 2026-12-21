@@ -15,7 +15,7 @@
   color: var(--accent-text);
   font-weight: 500;
 }
-.assistant-panel button.chat-link { min-height: 36px; text-align: left; }
+.assistant-panel button.chat-link { min-height: 44px; text-align: left; }
 .assistant-panel .icon-button {
   display: grid;
   place-items: center;
@@ -31,3 +31,29 @@
   flex: 1;
   scrollbar-width: thin;
 }
+
+.assistant-panel .chat-suggestions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  width: 100%;
+  padding: .65rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.assistant-panel .chat-suggestions svg {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+.assistant-panel .chat-settings {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.assistant-panel .chat-settings:hover,
+.assistant-panel .chat-suggestions button:hover { color: var(--accent-text); }

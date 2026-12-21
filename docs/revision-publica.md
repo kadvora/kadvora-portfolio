@@ -12,6 +12,6 @@ Trata cada commit como público. El panel decide qué aparece en la web. Cualqui
 ## Antes de cambiar la visibilidad
 
 - Revisa todas las ramas y etiquetas remotas, los mensajes, los archivos eliminados, los informes de pruebas, los registros de Actions, las incidencias, los adjuntos y los resultados de compilaciones anteriores. Comprueba los enlaces a versiones retiradas y las copias externas.
-- En un clon limpio, comprueba el historial con `gitleaks git --log-opts="--all --full-history -m" --redact=100` y sigue las [pruebas locales](../README.md#verification). Los detectores automáticos tienen límites y no interpretan el contenido visual.
+- En un clon limpio, comprueba el historial con `gitleaks git --log-opts="--all --full-history -m" --redact=100` y sigue las [pruebas locales](../README.md#development). Los detectores automáticos tienen límites y no interpretan el contenido visual.
 - Revisa el resultado y los permisos de la integración continua. La validación no publica la aplicación.
 - Si encuentras una credencial, detén la publicación, revoca o sustituye el valor y sigue la [política de seguridad](../SECURITY.md). Borrar la línea de la última versión deja las copias anteriores en el historial.

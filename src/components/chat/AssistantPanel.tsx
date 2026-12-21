@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Send, Trash2, X } from 'lucide-react';
+import { ArrowRight, Send, ShieldCheck, Trash2, X } from 'lucide-react';
 import {
   ChatStatusSchema,
   ChatSuccessResponseSchema,
@@ -69,6 +69,7 @@ export default function AssistantPanel({
   const closeRef = useRef<HTMLButtonElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const settingsRef = useRef<HTMLButtonElement>(null);
   const active = useRef<AbortController | null>(null);
   const open = !!opening;
   const { history } = session;
@@ -197,9 +198,7 @@ export default function AssistantPanel({
     };
     expire();
     const timer =
-      session.expiresAt > Date.now()
-        ? window.setTimeout(expire, session.expiresAt - Date.now())
-        : undefined;
+      session.expiresAt > Date.now() ? window.setTimeout(expire, session.expiresAt - Date.now()) : undefined;
     const interval = proofs.length ? window.setInterval(expire, 60_000) : undefined;
     document.addEventListener('visibilitychange', expire);
     return () => {
@@ -212,9 +211,9 @@ export default function AssistantPanel({
   useEffect(() => {
     if (!open || !feedRef.current) return;
     const feed = feedRef.current;
-    const scroll = !management && !showNotice && (history.length || pending);
+    const scroll = !management && (history.length || pending);
     feed.scrollTop = scroll ? feed.scrollHeight : 0;
-  }, [history, pending, open, management, screen, showNotice]);
+  }, [history, pending, open, management, screen]);
 
   useEffect(() => {
     if (open && management) closeRef.current?.focus({ preventScroll: true });
@@ -320,8 +319,7 @@ export default function AssistantPanel({
         } else if (result.code === 'DUPLICATE') setError(copy.duplicate);
         else if (response.status === 429) setError(copy.fallbackRateLimit);
         else if (response.status === 402) setError(copy.fallbackQuota);
-        else if (response.status !== 403)
-          setError(action === 'ask' ? copy.fallbackTitle : copy.reportFailed);
+        else if (response.status !== 403) setError(action === 'ask' ? copy.fallbackTitle : copy.reportFailed);
         return;
       }
       if (action === 'ask') {
@@ -349,9 +347,7 @@ export default function AssistantPanel({
           if (!selected) return;
           forgetProof(selected.conversationId);
           setSession((previous) => invalidateReceipts(previous, selected.conversationId));
-          setProofs((previous) =>
-            previous.filter((item) => item.conversationId !== selected.conversationId),
-          );
+          setProofs((previous) => previous.filter((item) => item.conversationId !== selected.conversationId));
           setChosen([]);
           setSelected(undefined);
           setMessage(copy.deleted);
@@ -392,7 +388,7 @@ export default function AssistantPanel({
     status?.archiveEnabled &&
     status.reviewMode === 'consent' &&
     preference !== 'unavailable' && (
-      <label className="flex items-start gap-2 leading-snug">
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-[var(--bg)] p-3 leading-snug text-[var(--fg)]">
         <input
           type="checkbox"
           checked={saving}
@@ -404,10 +400,7 @@ export default function AssistantPanel({
       </label>
     );
   const firstLayer = status && (
-    <div
-      id="chat-privacy-summary"
-      className="space-y-2 text-[.8125rem] leading-snug text-[var(--fg-muted)]"
-    >
+    <div className="space-y-4 leading-relaxed text-[var(--fg-muted)]">
       <p>
         {notice.owner || 'Alberto Brunet Llinas'} {copy.processing} {notice.basis}{' '}
         {status.live
@@ -423,7 +416,7 @@ export default function AssistantPanel({
       </p>
       {permission}
       {status.reviewMode === 'off' && <p>{copy.off}</p>}
-      {management && interest && preference !== 'unavailable' && (
+      {interest && preference !== 'unavailable' && (
         <div>
           <p>{saving ? copy.interest : copy.objected}</p>
           <button
@@ -450,7 +443,7 @@ export default function AssistantPanel({
   );
 
   return (
-    <div className="flex h-[min(680px,calc(100dvh-7rem))] flex-col overflow-y-auto">
+    <div className="flex h-[min(600px,calc(100dvh-7rem))] flex-col overflow-y-auto">
       <header className="flex items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2">
         <h2 className="pl-1 text-base font-bold leading-tight">
           {management ? copy.manage : status?.live ? copy.aiHeading : copy.heading}
@@ -533,9 +526,7 @@ export default function AssistantPanel({
                         setScreen('delete');
                       }}
                     >
-                      {status?.reviewMode === 'consent' && currentProof === proof
-                        ? copy.delete
-                        : copy.erase}
+                      {status?.reviewMode === 'consent' && currentProof === proof ? copy.delete : copy.erase}
                     </button>
                   </details>
                 ))}
@@ -608,9 +599,7 @@ export default function AssistantPanel({
                       className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
                       checked={linkedRef === status.ref}
                       disabled={!!busy}
-                      onChange={(event) =>
-                        setLinkedRef(event.currentTarget.checked ? status.ref : undefined)
-                      }
+                      onChange={(event) => setLinkedRef(event.currentTarget.checked ? status.ref : undefined)}
                     />
                     <span>
                       {copy.appealLink} <code>{status.ref}</code>
@@ -646,11 +635,10 @@ export default function AssistantPanel({
         )}
         {!management && (
           <>
-            {showNotice && canChat && firstLayer}
             {!history.length && !pending && canChat && (
               <>
-                <p className="font-medium">{copy.welcome}</p>
-                <div className="flex flex-wrap gap-2">
+                <p className="font-display text-xl font-bold leading-tight">{copy.welcome}</p>
+                <div className="chat-suggestions">
                   {copy.suggestions.map(
                     (suggestion, index) =>
                       (projectsVisible || index !== 2) && (
@@ -659,9 +647,9 @@ export default function AssistantPanel({
                           type="button"
                           disabled={chatDisabled}
                           onClick={() => void submit('ask', suggestion)}
-                          className="min-h-10 rounded-full border border-[var(--border-strong)] px-3 py-1 text-left text-xs font-medium hover:border-[var(--accent)] hover:bg-[var(--accent-tint)]"
                         >
                           {suggestion}
+                          <ArrowRight size={16} aria-hidden="true" />
                         </button>
                       ),
                   )}
@@ -735,13 +723,21 @@ export default function AssistantPanel({
           <button
             type="button"
             className="chat-link"
-            onClick={() => (enabled ? setScreen('chat') : close())}
+            onClick={() => {
+              if (!enabled) return close();
+              setScreen('chat');
+              requestAnimationFrame(() => {
+                if (document.activeElement === document.body) {
+                  settingsRef.current?.focus({ preventScroll: true });
+                }
+              });
+            }}
           >
             {enabled ? copy.back : copy.closePanel}
           </button>
         ) : (
           <>
-            {status?.reviewMode === 'consent' && saving && !showNotice && (
+            {status?.reviewMode === 'consent' && saving && (
               <button
                 type="button"
                 className="chat-link"
@@ -782,12 +778,20 @@ export default function AssistantPanel({
                 )}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              {privacyLink}
-              <button type="button" className="chat-link" onClick={() => setScreen('manage')}>
-                {copy.manage}
-              </button>
-            </div>
+            {showNotice && canChat && status.live && (
+              <p id="chat-provider" className="text-xs text-[var(--fg-muted)]">
+                {status.provider === 'vertex' ? copy.vertexPrivacy : copy.livePrivacy}
+              </p>
+            )}
+            <button
+              type="button"
+              className="chat-settings"
+              ref={settingsRef}
+              onClick={() => setScreen('manage')}
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              {copy.settings}
+            </button>
             {canChat && (
               <form
                 onSubmit={(event) => {
@@ -809,7 +813,8 @@ export default function AssistantPanel({
                     aria-label={copy.placeholder}
                     aria-describedby={
                       [
-                        showNotice && 'chat-privacy-summary',
+                        'chat-privacy-summary',
+                        showNotice && status.live && 'chat-provider',
                         interest && preference !== 'unavailable' && 'chat-review',
                       ]
                         .filter(Boolean)
@@ -828,8 +833,8 @@ export default function AssistantPanel({
                   </button>
                 </div>
                 <p className="mt-1 flex justify-between gap-3 text-xs text-[var(--fg-muted)]">
-                  <span>{saving && !interest ? copy.saving : !showNotice && copy.avoid}</span>
-                  <span>
+                  <span id="chat-privacy-summary">{saving && !interest ? copy.saving : copy.avoid}</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">
                     {input.length}/{MAX_MESSAGE_CHARS}
                   </span>
                 </p>

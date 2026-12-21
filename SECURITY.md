@@ -12,4 +12,4 @@ If you find a possible exposed secret, send its file path and commit ID. Leave t
 
 We review the current `main` branch, including the website, assistant, administration panel, request gateway and build workflow. Please report issues in linked projects to their own maintainers.
 
-Use a [local installation](README.md#local-development) for testing. This policy does not grant permission to test the live website, private services or third-party systems. Please allow time for investigation and a coordinated fix before publishing details.
+Use a [local installation](README.md#development) for testing. This policy does not grant permission to test the live website, private services or third-party systems. Please allow time for investigation and a coordinated fix before publishing details.

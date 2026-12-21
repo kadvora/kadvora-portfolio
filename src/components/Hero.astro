@@ -15,6 +15,9 @@ const profile = getProfile();
 const hasProjects = getProjects().length > 0;
 const { jobs, freelance } = Astro.locals.settings;
 const [firstName, ...surnames] = profile.fullName.split(' ');
+const languageSummary = profile.languages
+  .map((language) => pickText(language.name, locale) + ' ' + pickText(language.levelShort, locale))
+  .join(', ');
 ---
 
 <section class="hero page-width" aria-labelledby="name">
@@ -22,7 +25,7 @@ const [firstName, ...surnames] = profile.fullName.split(' ');
   <div class="intro">
     <p class="role">{pickText(profile.role, locale)}</p>
     <p class="intro-text">{pickText(hasProjects ? profile.headline : profile.bio, locale)}</p>
-    <div class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-7">
+    <div class="actions mt-7 flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-7">
       <a href={hasProjects ? "#projects" : "#focus"} class="btn-accent inline-flex min-h-12 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold min-[365px]:px-4 sm:px-5">
         {hasProjects ? dict.hero.primaryCta : dict.nav.focus}
         <ArrowDown size={17} aria-hidden="true" />
@@ -33,19 +36,19 @@ const [firstName, ...surnames] = profile.fullName.split(' ');
       </a>
     </div>
     <ul class="facts">
-      <li><MapPin size={16} aria-hidden="true" />{pickText(profile.location, locale)}</li>
-      <li>
-        <Languages size={17} aria-hidden="true" />
-        <a href="#background" class="hover:underline">
+      <li class="place"><MapPin size={16} aria-hidden="true" />{pickText(profile.location, locale)}</li>
+      <li class="languages">
+        <a href="#languages" class="hover:underline" aria-label={dict.background.languagesSubheading + ' · ' + languageSummary}>
+          <Languages size={17} aria-hidden="true" />
           {profile.languages.map((language) => (
             <span class="language">
               <abbr title={pickText(language.name, locale)}>{language.code.toUpperCase()}</abbr>
-              {' '}{pickText(language.levelShort, locale)}
+              <span class:list={['level', { proficiency: language.code === 'en' }]}>{' '}{pickText(language.levelShort, locale)}</span>
             </span>
           ))}
         </a>
       </li>
-      {(jobs || freelance) && <li>
+      {(jobs || freelance) && <li class="available">
         <span class="availability-dot" aria-hidden="true"></span>
         <span class="availability">{pickText(profile.availability, locale)}</span>
       </li>}
@@ -168,7 +171,8 @@ const [firstName, ...surnames] = profile.fullName.split(' ');
     background: #167747;
   }
   :global([data-theme="dark"]) .availability-dot { background: #50cf8a; }
-  .facts a { display: flex; flex-wrap: wrap; column-gap: .85rem; }
+  .facts a { display: flex; align-items: center; flex-wrap: wrap; column-gap: .85rem; }
+  .facts a :global(svg) { margin-right: -.35rem; }
   .language { white-space: nowrap; }
   .language abbr { color: var(--fg); font-weight: 600; text-decoration: none; }
   .identity {
@@ -239,23 +243,56 @@ const [firstName, ...surnames] = profile.fullName.split(' ');
     }
   }
 
-  @media (max-width: 600px) {
-    .facts { font-size: .8125rem; }
-    .facts a { column-gap: .6rem; }
-  }
   @media (max-width: 760px) {
     .hero {
-      grid-template-columns: 1fr 30%;
-      column-gap: 3%;
-      padding-block: 2.75rem;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name portrait"
+        "place portrait"
+        "role role"
+        "bio bio"
+        "actions actions"
+        "available available"
+        "profiles languages";
+      column-gap: .75rem;
+      padding-block: clamp(2rem, 8vw, 3.5rem) 1.25rem;
     }
-    h1 { font-size: clamp(1.7rem, 9.35vw, 4.25rem); align-self: center; }
-    .intro { grid-area: 2 / 1 / 3 / 3; }
-    .identity { display: contents; }
-    .profiles { grid-area: 3 / 1 / 4 / 3; margin-top: .55rem; gap: 1.5rem; }
-    .portrait { justify-self: center; grid-area: 1 / 2; width: 95%; }
+    h1 { grid-area: name; font-size: clamp(1.65rem, 9.3vw, 4.25rem); }
+    .intro, .identity, .facts { display: contents; }
+    .facts { font-size: .8125rem; }
+    .place { grid-area: place; align-self: start; padding-top: .65rem; }
+    .place :global(svg) { width: 14px; }
+    .portrait { grid-area: portrait; width: clamp(5rem, 26vw, 10rem); justify-self: end; margin-right: .25rem; }
     .turn-hint { width: 1.75rem; right: -6px; bottom: -6px; box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 1px var(--kadvora-border-light); }
     .turn-hint :global(svg) { width: 16px; }
-    .role { margin-top: 1.5rem; }
+    .role { grid-area: role; margin-top: 1.5rem; line-height: 1.4; }
+    .intro-text { grid-area: bio; margin-top: .55rem; }
+    .actions { grid-area: actions; display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 1.25rem; gap: .75rem; }
+    .actions a { justify-content: center; font-size: .9rem; padding-inline: .5rem; }
+    .actions .text-link { border: 1px solid var(--border-strong); min-height: 3rem; border-radius: .5rem; }
+    .available { grid-area: available; padding-top: .95rem; }
+    .hero::after {
+      content: '';
+      grid-area: profiles / profiles / languages / languages;
+      align-self: start;
+      margin-top: 1.1rem;
+      border-top: 1px solid var(--border);
+    }
+    .profiles, .languages { padding-top: 1.55rem; }
+    .profiles { grid-area: profiles; gap: clamp(.85rem, 4vw, 1.6rem); flex-wrap: wrap; }
+    .profiles :global(a) { gap: .2rem; }
+    .languages { grid-area: languages; justify-self: end; }
+    .languages a { min-height: 44px; column-gap: .55rem; }
+    .languages a :global(svg) { margin-right: .1rem; }
+    .level:not(.proficiency) { display: none; }
+  }
+  @media (max-width: 389px) {
+    h1 { font-size: 8.6vw; }
+  }
+  @media (max-width: 374px) {
+    .actions a { padding-inline: .25rem; }
+    .profiles :global(a), .actions a { font-size: .8125rem; }
+    .languages a { column-gap: .375rem; }
+    .languages a :global(svg) { margin: 0; width: 15px; }
   }
 </style>

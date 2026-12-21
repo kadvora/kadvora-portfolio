@@ -74,6 +74,7 @@
   },
   "focus": {
     "heading": "Experiencia",
+    "areas": "Áreas de trabajo",
     "present": "Actualidad",
     "personal": "Proyectos personales e infraestructura",
     "more": "Otros ejemplos de automatización"
@@ -91,7 +92,7 @@
     "clear": "Limpiar pestaña",
     "openFloating": "Abrir asistente",
     "closePanel": "Cerrar asistente",
-    "welcome": "¿Qué te gustaría saber sobre Alberto? Elige un tema o escribe una pregunta.",
+    "welcome": "¿Qué te gustaría saber sobre Alberto?",
     "suggestions": [
       "¿Qué experiencia tiene Alberto?",
       "¿Qué ha automatizado?",
@@ -117,6 +118,7 @@
     "reportFailed": "No se pudo completar la solicitud. Puedes escribir a",
     "aiHeading": "Asistente de IA de Alberto Brunet Llinas",
     "privacy": "Privacidad y derechos",
+    "settings": "Privacidad y conversación",
     "manage": "Gestionar conversación",
     "processing": "trata tus consultas para responder y prevenir abusos.",
     "avoid": "Evita datos personales, de terceros o confidenciales.",

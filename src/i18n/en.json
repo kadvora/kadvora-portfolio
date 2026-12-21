@@ -74,6 +74,7 @@
   },
   "focus": {
     "heading": "Experience",
+    "areas": "What I work on",
     "present": "Present",
     "personal": "Personal projects and infrastructure",
     "more": "More automation examples"
@@ -91,7 +92,7 @@
     "clear": "Clear this tab",
     "openFloating": "Open assistant",
     "closePanel": "Close assistant",
-    "welcome": "What would you like to know about Alberto? Pick a topic or type a question.",
+    "welcome": "What would you like to know about Alberto?",
     "suggestions": [
       "What’s Alberto’s background?",
       "What has he automated?",
@@ -117,6 +118,7 @@
     "reportFailed": "The request could not be completed. Contact",
     "aiHeading": "Alberto Brunet Llinas’s AI assistant",
     "privacy": "Privacy and rights",
+    "settings": "Privacy and conversation",
     "manage": "Manage conversation",
     "processing": "processes your questions to reply and prevent abuse.",
     "avoid": "Avoid personal, third-party and confidential details.",

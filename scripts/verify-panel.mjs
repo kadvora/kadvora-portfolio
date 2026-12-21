@@ -174,6 +174,15 @@ try {
     route.request().url().startsWith(url) ? route.continue() : route.abort(),
   );
   await visitor.goto(url + '/es/');
+  const job = visitor.locator('.career [data-experience-toggle]').first();
+  const summary = visitor.locator('.career .description').first();
+  await job.waitFor();
+  assert.equal(await summary.isVisible(), false);
+  await job.click();
+  await summary.waitFor();
+  assert.equal(await job.getAttribute('aria-expanded'), 'true');
+  await job.click();
+  assert.equal(await summary.isVisible(), false);
   const launch = () =>
     visitor.getByRole('button', { name: 'Abrir asistente', exact: true }).click();
   await launch();
@@ -212,7 +221,7 @@ try {
   assert.equal(updated.metrics.topics.languages, 2);
   await visitor
     .locator('.assistant-panel')
-    .getByRole('button', { name: 'Gestionar conversación' })
+    .getByRole('button', { name: 'Privacidad y conversación' })
     .click();
   await visitor.getByRole('button', { name: 'Borrar el archivo del servidor' }).first().click();
   await button('Confirmar borrado').click();
