@@ -6,8 +6,7 @@ export function thresholds(spent: number, budget: number) {
   return budget > 0 ? [50, 80, 100].filter((n) => spent * 100 >= budget * n) : [];
 }
 export function budgetMessage(level: number, spent: number, budget: number) {
-  const providerLabel = process.env.CHAT_MODE === 'openrouter' ? 'OpenRouter' : 'Vertex AI (Gemini)';
-  return `${providerLabel} · Umbral del ${level} % alcanzado. Consumo con reservas incluidas de ${spent.toFixed(4)} USD sobre ${budget.toFixed(2)} USD en 30 días.`;
+  return `Asistente · Umbral del ${level} % alcanzado. Presupuesto comprometido con reservas incluidas de ${spent.toFixed(6)} USD sobre ${budget.toFixed(2)} USD en el ciclo de 30 días. La facturación se consulta al proveedor.`;
 }
 function smtpReady() {
   return ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'ALERT_FROM', 'ALERT_TO'].every(

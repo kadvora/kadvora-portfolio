@@ -1732,3 +1732,35 @@
 @media (max-width:360px) {
   .adm-mobile-tab svg {display:none}
 }
+
+.adm-usage-title {
+  color: var(--adm-fg);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.adm-usage dl { margin: .4rem 0 0; }
+.adm-usage dl > div, .adm-issue-day > div {
+  display: flex;
+  gap: .25rem .75rem;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--adm-border);
+  font-size: .8125rem;
+}
+.adm-usage dt { color: var(--adm-fg-muted); }
+.adm-usage dd {
+  overflow-wrap: anywhere;
+  font-family: var(--adm-font-mono);
+  margin: 0;
+}
+.adm-incidents { margin-top: .75rem; font-size: .8125rem; }
+.adm-incidents summary {
+  cursor: pointer;
+  padding: .75rem 0;
+  font-weight: 600;
+  color: var(--adm-amber-text);
+}
+.adm-issue-day { margin-top: .75rem; }
+.adm-issue-day p { margin: .3rem 0; }

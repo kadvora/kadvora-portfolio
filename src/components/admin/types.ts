@@ -18,6 +18,11 @@ export interface MetricDay {
   ai: number;
   unknown: number;
   errors: number;
+  incidents?: Record<string, { count: number; lastAt: number }>;
+  externalAnswers?: number;
+  localFallbacks?: number;
+  interrupted?: number;
+  interruptedAI?: number;
   cost: number;
   tokens: number;
   latencyMs: number;
@@ -32,6 +37,11 @@ export interface AdminMetrics {
   routes: Record<string, number>;
   links: Record<string, number>;
   spent: number;
+  budget?: Awaited<ReturnType<typeof import('@/lib/chat/store').budgetState>>;
+  canReserve?: boolean;
+  provider?: 'vertex' | 'openrouter';
+  configuredModel?: string;
+  exampleLabels?: Record<string, string>;
   model: string;
 }
 

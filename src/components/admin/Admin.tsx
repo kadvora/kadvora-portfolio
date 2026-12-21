@@ -65,6 +65,7 @@ import {
   formatMadridDateKey,
   formatRelativeExpiry,
   formatUsd,
+  metricLabel,
   formatInt,
   isValidHttpsUrl,
   isRecord,
@@ -79,6 +80,7 @@ import {
 } from './presentation';
 import { KadvoraMark, AccessibleDialog } from './Dialog';
 import { ActivityChart, AssistantChart, BreakdownCard, HealthList } from './Charts';
+import { AssistantUsage, IncidentDetails } from './AssistantUsage';
 import './admin.css';
 
 export default function Admin() {
@@ -433,7 +435,10 @@ export default function Admin() {
       workflow: 'Proceso de desarrollo',
       incidents: 'Incidencias',
       liveMedia: 'Eventos en directo',
-      unknown: 'Sin respuesta',
+      unknown: 'Sin resolver',
+      general: 'Consulta general',
+      scope: 'Fuera de tema',
+      policy: 'Normas del asistente',
       unrelated: 'Fuera de tema',
       greeting: 'Saludos',
       site: 'Navegación',
@@ -455,13 +460,18 @@ export default function Admin() {
       'bio.integrations': 'Integraciones',
       'bio.coding': 'Desarrollo',
     };
-    return labels[key] ?? data?.projects.find((p) => p.slug === key.split('.')[0])?.title ?? key;
+    return (
+      labels[key] ??
+      data?.metrics.exampleLabels?.[key] ??
+      data?.projects.find((p) => p.slug === key.split('.')[0])?.title ??
+      'Otros'
+    );
   }
   function breakdown(key: 'topics' | 'links' | 'routes') {
     const counts: Record<string, number> = {};
     for (const day of windowDays)
       for (const [k, v] of Object.entries(day[key] ?? {})) {
-        const label = key === 'topics' ? topicTitle(k) : k;
+        const label = key === 'topics' ? topicTitle(k) : metricLabel(key, k, data?.projects ?? []);
         counts[label] = (counts[label] ?? 0) + v;
       }
     return counts;
@@ -527,17 +537,6 @@ export default function Admin() {
     if (!data) return 0;
     return data.health.filter((h) => classifyHealth(h.status).degraded).length;
   }, [data]);
-
-  const budgetStats = useMemo(() => {
-    if (!data || !draft) {
-      return { spent: 0, budget: 0, pct: 0, tone: 'ok' as 'ok' | 'warn' | 'danger' };
-    }
-    const spent = data.metrics.spent;
-    const budget = draft.budget;
-    const pct = budget > 0 ? (spent / budget) * 100 : spent > 0 ? 100 : 0;
-    const tone: 'ok' | 'warn' | 'danger' = pct >= 100 ? 'danger' : pct >= 50 ? 'warn' : 'ok';
-    return { spent, budget, pct, tone };
-  }, [data, draft]);
 
   const availableLocales = useMemo(() => {
     if (!data) return [];
@@ -1218,7 +1217,7 @@ export default function Admin() {
     },
     asistente: {
       title: 'Asistente IA y presupuesto',
-      subtitle: 'Apagado global, límites por IP, avisos y techo mensual en USD.',
+      subtitle: 'Estado del asistente, límites por IP y presupuesto en ciclos de 30 días.',
     },
     conversaciones: {
       title: 'Conversaciones y revisión',
@@ -1538,27 +1537,29 @@ export default function Admin() {
 
                   <div className="adm-kpi">
                     <div className="adm-kpi-head">
-                      <span>Asistente y consumo</span>
+                      <span>Coste estimado de IA ({rangeDays} d)</span>
                       <Bot size={15} />
                     </div>
-                    <div className="adm-kpi-value adm-mono">{formatUsd(data.metrics.spent)}</div>
-                    <div className="adm-meter" aria-hidden="true">
-                      <div
-                        className={`adm-meter-fill adm-meter-fill--${budgetStats.tone}`}
-                        style={{ width: `${Math.min(100, Math.round(budgetStats.pct))}%` }}
-                      />
-                    </div>
+                    <div className="adm-kpi-value adm-mono">{formatUsd(windowTotals.cost)}</div>
                     <div className="adm-kpi-meta">
                       <span>
-                        de {formatUsd(data.settings.budget)} ({Math.round(budgetStats.pct)} %)
+                        {formatInt(windowTotals.ai)} intentos · {formatInt(windowTotals.tokens)}{' '}
+                        tokens
                       </span>
-                      <span
-                        className="adm-mono"
-                        style={{ maxWidth: '10rem', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                        title={data.metrics.model || 'Sin modelo observado'}
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn--ghost adm-btn--sm"
+                        onClick={() => {
+                          setSection('asistente');
+                          requestAnimationFrame(() => {
+                            const cycle = document.getElementById('adm-cycle');
+                            cycle?.focus({ preventScroll: true });
+                            cycle?.scrollIntoView({ block: 'center' });
+                          });
+                        }}
                       >
-                        {data.metrics.model || 'Sin modelo'}
-                      </span>
+                        Ver presupuesto
+                      </button>
                     </div>
                   </div>
 
@@ -1605,7 +1606,8 @@ export default function Admin() {
                         </h2>
                         <p className="adm-panel-desc">
                           {formatInt(windowTotals.views)} vistas · {formatInt(windowTotals.clicks)}{' '}
-                          clics · {formatInt(windowTotals.chats)} sesiones de chat
+                          clics · {formatInt(windowTotals.chats)} inicios de chat. No equivalen a
+                          visitantes únicos.
                         </p>
                       </div>
                     </div>
@@ -1619,22 +1621,24 @@ export default function Admin() {
                       <div>
                         <h2 className="adm-panel-title">
                           <Bot size={16} />
-                          Asistente, tokens y latencia ({rangeDays} días)
+                          Preguntas al asistente ({rangeDays} días)
                         </h2>
                         <p className="adm-panel-desc">
-                          {formatInt(windowTotals.local)} locales · {formatInt(windowTotals.ai)} IA
-                          · {formatInt(windowTotals.tokens)} tokens ·{' '}
+                          {formatInt(windowTotals.questions)} preguntas ·{' '}
+                          {formatInt(windowTotals.ai)} intentos de IA ·{' '}
+                          {formatInt(windowTotals.tokens)} tokens ·{' '}
                           {windowTotals.avgLatencyMs > 0
                             ? `${formatInt(windowTotals.avgLatencyMs)} ms media`
                             : 'sin latencia'}
                         </p>
                       </div>
-                      <span className="adm-pill adm-pill--amber adm-mono">
-                        {formatUsd(windowTotals.cost)}
+                      <span className="adm-pill adm-pill--amber">
+                        {formatInt(windowTotals.unknown)} sin resolver
                       </span>
                     </div>
                     <div className="adm-panel-body">
                       <AssistantChart key={`ast-${rangeDays}`} days={windowDays} />
+                      <IncidentDetails days={windowDays} />
                     </div>
                   </section>
                 </div>
@@ -1650,7 +1654,6 @@ export default function Admin() {
                     title="Rutas más vistas"
                     emptyText="Todavía no hay vistas agregadas por ruta."
                     record={breakdown('routes')}
-                    monoLabels
                   />
                   <BreakdownCard
                     title="Clics por tipo de enlace"
@@ -2158,17 +2161,17 @@ export default function Admin() {
                       <div>
                         <h2 className="adm-panel-title">Presupuesto y guardarraíles</h2>
                         <p className="adm-panel-desc">
-                          Al agotar el techo en USD el asistente pasa automáticamente a respuestas
-                          locales sin llamadas de pago.
+                          Si no queda margen para reservar otra llamada, el asistente usa respuestas
+                          locales.
                         </p>
                       </div>
                     </div>
                     <div className="adm-panel-body adm-stack">
                       <div className="adm-field">
                         <label className="adm-field-label" htmlFor="adm-budget">
-                          <span>Presupuesto mensual (USD / 30 días)</span>
+                          <span>Límite por ciclo de 30 días (USD)</span>
                           <span className="adm-field-hint adm-mono">
-                            Gastado: {formatUsd(data.metrics.spent)}
+                            Comprometido: {formatUsd(data.metrics.spent)}
                           </span>
                         </label>
                         <input
@@ -2296,71 +2299,7 @@ export default function Admin() {
                     </div>
                   </section>
 
-                  {/* Observed Telemetry Card */}
-                  <section className="adm-panel" style={{ alignSelf: 'start' }}>
-                    <div className="adm-panel-head">
-                      <div>
-                        <h2 className="adm-panel-title">Consumo y modelo observado</h2>
-                        <p className="adm-panel-desc">
-                          Datos reales medidos en servidor sin consultas de sondeo de pago.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="adm-panel-body adm-stack">
-                      <div className="adm-stack--sm adm-stack">
-                        <div className="adm-row adm-row--between">
-                          <span className="adm-text-sm adm-muted">Uso del presupuesto</span>
-                          <strong className="adm-mono">
-                            {formatUsd(budgetStats.spent)} / {formatUsd(budgetStats.budget)}
-                          </strong>
-                        </div>
-                        <div className="adm-meter" aria-hidden="true">
-                          <div
-                            className={`adm-meter-fill adm-meter-fill--${budgetStats.tone}`}
-                            style={{ width: `${Math.min(100, Math.round(budgetStats.pct))}%` }}
-                          />
-                        </div>
-                        <div className="adm-row adm-row--between adm-text-sm adm-muted">
-                          <span>{Math.round(budgetStats.pct)} % consumido</span>
-                          <span>
-                            {budgetStats.pct >= 100
-                              ? 'Techo alcanzado (modo local)'
-                              : budgetStats.pct >= 80
-                                ? 'Umbral crítico (≥ 80 %)'
-                                : budgetStats.pct >= 50
-                                  ? 'Umbral de aviso (≥ 50 %)'
-                                  : 'Dentro de margen'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="adm-preview-links">
-                        <div className="adm-preview-link">
-                          <span>Modelo observado</span>
-                          <span>{data.metrics.model || 'Sin llamadas registradas'}</span>
-                        </div>
-                        <div className="adm-preview-link">
-                          <span>Tokens (últimos 30 d)</span>
-                          <span>
-                            {formatInt(sortedDays.slice(-30).reduce((acc, d) => acc + d.tokens, 0))}
-                          </span>
-                        </div>
-                        <div className="adm-preview-link">
-                          <span>Respuestas IA / Local (30 d)</span>
-                          <span>
-                            {formatInt(sortedDays.slice(-30).reduce((acc, d) => acc + d.ai, 0))} /{' '}
-                            {formatInt(sortedDays.slice(-30).reduce((acc, d) => acc + d.local, 0))}
-                          </span>
-                        </div>
-                        <div className="adm-preview-link">
-                          <span>Errores proveedor (30 d)</span>
-                          <span>
-                            {formatInt(sortedDays.slice(-30).reduce((acc, d) => acc + d.errors, 0))}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
+                  <AssistantUsage metrics={data.metrics} budget={data.settings.budget} />
                 </div>
               </div>
             ) : null}
@@ -2463,7 +2402,7 @@ export default function Admin() {
                       <option value="all">Todos</option>
                       {availableTopics.map((topic) => (
                         <option key={topic} value={topic}>
-                          {topic}
+                          {topicTitle(topic)}
                         </option>
                       ))}
                     </select>
@@ -3246,7 +3185,7 @@ export default function Admin() {
         }
         subtitle={
           readerModal
-            ? `${formatDateTime(readerModal.conversation.at)} · ${readerModal.conversation.locale.toUpperCase()} · ${readerModal.conversation.topic || 'Sin tema'}${readerModal.conversation.ref ? ` · ref ${readerModal.conversation.ref}` : ''}`
+            ? `${formatDateTime(readerModal.conversation.at)} · ${readerModal.conversation.locale.toUpperCase()} · ${topicTitle(readerModal.conversation.topic || 'general')}${readerModal.conversation.ref ? ` · ref ${readerModal.conversation.ref}` : ''}`
             : undefined
         }
         onClose={() => {
@@ -3370,12 +3309,12 @@ export default function Admin() {
                     {msg.unknown ? 'Sin respuesta' : topicTitle(msg.topic || 'general')}
                     {msg.usage &&
                       (msg.usage.external
-                        ? ' · ' + (msg.usage.model || 'Clasificación externa')
+                        ? ' · ' + (msg.usage.model || 'Intento de IA')
                         : ' · Respuesta local')}
                     {msg.usage?.tokens ? ' · ' + formatInt(msg.usage.tokens) + ' tokens' : ''}
                     {msg.usage?.external &&
                       (msg.usage.cost !== undefined
-                        ? ' · ' + formatUsd(msg.usage.cost)
+                        ? ' · Estimación ' + formatUsd(msg.usage.cost)
                         : ' · Coste sin confirmar')}
                   </p>
                 </div>

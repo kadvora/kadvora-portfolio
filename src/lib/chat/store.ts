@@ -9,11 +9,29 @@ export { clientIp } from './moderation';
 const BUDGET_KEY = 'chat:budget';
 const MICRO_USD = 1_000_000;
 const HOLD = 4_000;
+export const AI_RESERVATION_USD = HOLD / MICRO_USD;
+export const AI_PERIOD_LIMIT = 1500;
+
+export function validCost(cost: unknown): cost is number {
+  return typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(Math.ceil(cost * MICRO_USD));
+}
+
+export function withinCycleLimit(budget: number, committedMicros: number, attempts: number) {
+  return (
+    Number.isFinite(budget) &&
+    attempts < AI_PERIOD_LIMIT &&
+    committedMicros + HOLD <= Math.floor(budget * MICRO_USD)
+  );
+}
+
 type Budget = {
   minute: ReturnType<typeof advance>;
   day: ReturnType<typeof advance>;
   month: ReturnType<typeof advance>;
   spent: number;
+  // The old format only recorded a single combined amount in microdollars.
+  legacy?: number;
+  pending?: number;
 };
 
 export class ChatStore {
@@ -44,8 +62,7 @@ export class ChatStore {
     return (await budgetState(this.kv, now)).spent;
   }
 
-  // Reserve before dispatch, once for every replica. The price and request
-  // limits in router.ts bound each call below this hold. Missing usage keeps it.
+  // Reserve before dispatch across all replicas. Missing usage keeps the hold.
   async reserveAi(budget: number, now = Date.now()) {
     if (!Number.isFinite(budget) || budget * MICRO_USD < HOLD) return;
     let reservation: Budget;
@@ -56,15 +73,22 @@ export class ChatStore {
           const minute = advance(old?.minute, now, 60_000);
           const day = advance(old?.day, now, DAY);
           const month = advance(old?.month, now, 30 * DAY);
-          const spent = (old && old.month.until > now ? old.spent : 0) + HOLD;
+          const current = old && old.month.until > now ? old : undefined;
+          const previous = current?.spent ?? 0;
           if (
             minute.hits > 16 ||
             day.hits > 150 ||
-            month.hits > 1500 ||
-            spent > Math.floor(budget * MICRO_USD)
+            !withinCycleLimit(budget, previous, current?.month.hits ?? 0)
           )
             throw new ChatIssue('RATE_LIMITED');
-          return { minute, day, month, spent };
+          return {
+            minute,
+            day,
+            month,
+            spent: previous + HOLD,
+            legacy: current?.legacy ?? current?.spent ?? 0,
+            pending: (current?.pending ?? 0) + 1,
+          };
         },
         expiry,
       );
@@ -74,16 +98,19 @@ export class ChatStore {
     }
     let settled = false;
     return async (cost: unknown) => {
-      if (settled || typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) return;
+      if (settled || !validCost(cost)) return;
       settled = true;
       const charge = Math.ceil(cost * MICRO_USD);
-      if (!Number.isSafeInteger(charge)) return;
       await this.kv.update<Budget>(
         BUDGET_KEY,
         (current) => {
           if (!current) throw new ChatIssue('STALE');
           if (current.month.until !== reservation.month.until) return current;
-          return { ...current, spent: current.spent - HOLD + charge };
+          return {
+            ...current,
+            spent: current.spent - HOLD + charge,
+            pending: Math.max(0, (current.pending ?? 0) - 1),
+          };
         },
         expiry,
       );
@@ -92,10 +119,22 @@ export class ChatStore {
 }
 
 export async function budgetState(kv: KV = getKV(), now = Date.now()) {
-  const row = await kv.get<Budget>(BUDGET_KEY);
-  return row && row.month.until > now
-    ? { spent: row.spent / MICRO_USD, expiresAt: row.month.until }
-    : { spent: 0, expiresAt: 0 };
+  const saved = await kv.get<Budget>(BUDGET_KEY);
+  const row = saved && saved.month.until > now ? saved : undefined;
+  const total = row?.spent ?? 0;
+  const legacy = row?.legacy ?? total;
+  const held = (row?.pending ?? 0) * HOLD;
+  return {
+    spent: total / MICRO_USD,
+    legacy: legacy / MICRO_USD,
+    reserved: held / MICRO_USD,
+    accounted: (total - legacy - held) / MICRO_USD,
+    pending: row?.pending ?? 0,
+    attempts: row?.month.hits ?? 0,
+    limit: AI_PERIOD_LIMIT,
+    hold: AI_RESERVATION_USD,
+    expiresAt: row?.month.until ?? 0,
+  };
 }
 
 function expiry(row: Budget) {

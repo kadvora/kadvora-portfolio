@@ -10,7 +10,7 @@ const decFmt = new Intl.NumberFormat('es-ES', {
 });
 const costFmt = new Intl.NumberFormat('es-ES', {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
+  maximumFractionDigits: 7,
 });
 const dateTimeFmt = new Intl.DateTimeFormat('es-ES', {
   timeZone: MADRID_TZ,
@@ -99,8 +99,52 @@ export function formatRelativeExpiry(expiresAt: number, nowMs: number): string {
 
 export function formatUsd(amount: number): string {
   if (!Number.isFinite(amount)) return '$0,00';
-  if (amount > 0 && amount < 0.01) return `$${costFmt.format(amount)}`;
+  if (amount > 0 && amount < 0.0000001) return '< $0,0000001';
+  if (amount > 0 && amount < 1) return `$${costFmt.format(amount)}`;
   return `$${decFmt.format(amount)}`;
+}
+
+export function incidentTitle(code: string): string {
+  const causes: Record<string, string> = {
+    http_400: 'HTTP 400 · Solicitud rechazada',
+    http_401: 'HTTP 401 · Autenticación rechazada',
+    http_403: 'HTTP 403 · Acceso denegado',
+    http_404: 'HTTP 404 · Revisar el modelo, la región y la ruta',
+    http_429: 'HTTP 429 · Cuota o límite de peticiones',
+    credentials: 'No se pudo obtener la credencial del servicio',
+    configuration: 'Configuración o tamaño de la solicitud',
+    timeout: 'Tiempo de espera agotado',
+    cancelled: 'Solicitud cancelada',
+    network: 'Fallo de conexión',
+    invalid_response: 'Respuesta o tema no válido',
+    missing_usage: 'Faltan datos de consumo o tarifa',
+    accounting: 'Fallo al actualizar el presupuesto',
+    processing: 'Error al procesar la pregunta',
+  };
+  if (/^http_[1-5]\d\d$/.test(code)) return causes[code] ?? 'Proveedor · HTTP ' + code.slice(5);
+  return Object.hasOwn(causes, code) ? causes[code] : 'Incidencia sin clasificar';
+}
+
+export function metricLabel(key: 'links' | 'routes', value: string, projects: AdminProject[]) {
+  const links: Record<string, string> = {
+    github: 'GitHub',
+    linkedin: 'LinkedIn',
+    email: 'Correo',
+    demo: 'Demo del proyecto',
+    packagist: 'Packagist',
+  };
+  if (key === 'links') return Object.hasOwn(links, value) ? links[value] : 'Otros enlaces';
+  const [language, page] = value.split('/');
+  const pages: Record<string, string> = {
+    home: 'Inicio',
+    projects: 'Proyectos',
+    legal: 'Aviso legal',
+    privacy: 'Privacidad',
+  };
+  const name = Object.hasOwn(pages, page)
+    ? pages[page]
+    : (projects.find((p) => p.slug === page)?.title ?? 'Otra página');
+  return language === 'es' || language === 'en' ? name + ' · ' + language.toUpperCase() : name;
 }
 
 export function formatInt(value: number): string {

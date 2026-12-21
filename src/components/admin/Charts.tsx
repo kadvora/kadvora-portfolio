@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Bot, Server } from 'lucide-react';
 import type { MetricDay, HealthItem } from './types';
 import {
@@ -9,7 +9,23 @@ import {
   classifyHealth,
 } from './presentation';
 
+function useChartWidth() {
+  const ref = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(640);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(Math.max(260, Math.floor(entry.contentRect.width))),
+    );
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, width };
+}
+
 export function ActivityChart({ days }: { days: MetricDay[] }) {
+  const { ref, width } = useChartWidth();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const activeIdx =
@@ -32,21 +48,20 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
     );
   }
 
-  const width = 640;
   const height = 216;
   const padL = 42;
-  const padR = 12;
+  const padR = 24;
   const padT = 14;
   const padB = 30;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
   const maxVal = Math.max(1, ...days.map((d) => Math.max(d.views, d.clicks, d.chats, d.questions)));
-  const ticks = [0, Math.round(maxVal / 2), maxVal];
+  const ticks = [...new Set([0, Math.round(maxVal / 2), maxVal])];
   const slotW = innerW / days.length;
   const barGroupW = Math.min(28, Math.max(6, slotW * 0.72));
   const barW = Math.max(2, barGroupW / 3 - 1);
-  const labelEvery = days.length > 14 ? 5 : days.length > 8 ? 2 : 1;
+  const labelEvery = Math.max(1, Math.ceil(55 / slotW));
 
   return (
     <div className="adm-chart-box">
@@ -88,9 +103,10 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
       </div>
 
       <svg
+        ref={ref}
         viewBox={`0 0 ${width} ${height}`}
         className="adm-chart-svg"
-        role="img"
+        role="group"
         aria-label={`Actividad diaria de los últimos ${days.length} días`}
       >
         {ticks.map((tick, idx) => {
@@ -110,7 +126,7 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
                 y={y + 4}
                 textAnchor="end"
                 fill="#9e9ca6"
-                fontSize="10"
+                fontSize="11"
                 fontFamily="var(--adm-font-mono)"
               >
                 {formatInt(tick)}
@@ -126,7 +142,7 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
           const hClicks = (day.clicks / maxVal) * innerH;
           const hChats = (day.chats / maxVal) * innerH;
           const isSelected = idx === activeIdx;
-          const showLabel = idx % labelEvery === 0 || idx === days.length - 1;
+          const showLabel = (days.length - 1 - idx) % labelEvery === 0;
 
           return (
             <g
@@ -184,7 +200,7 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
                   y={height - 8}
                   textAnchor="middle"
                   fill={isSelected ? '#f5f3ef' : '#9e9ca6'}
-                  fontSize="10"
+                  fontSize="11"
                   fontFamily="var(--adm-font-mono)"
                 >
                   {formatDayShort(day.date)}
@@ -199,6 +215,7 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
 }
 
 export function AssistantChart({ days }: { days: MetricDay[] }) {
+  const { ref, width } = useChartWidth();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const activeIdx =
@@ -222,21 +239,20 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
     );
   }
 
-  const width = 640;
   const height = 216;
   const padL = 42;
-  const padR = 12;
+  const padR = 24;
   const padT = 14;
   const padB = 30;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
-  const totals = days.map((d) => d.local + d.ai + d.unknown + d.errors);
+  const totals = days.map((d) => d.local + d.ai);
   const maxVal = Math.max(1, ...totals);
-  const ticks = [0, Math.round(maxVal / 2), maxVal];
+  const ticks = [...new Set([0, Math.round(maxVal / 2), maxVal])];
   const slotW = innerW / days.length;
   const barW = Math.min(26, Math.max(6, slotW * 0.6));
-  const labelEvery = days.length > 14 ? 5 : days.length > 8 ? 2 : 1;
+  const labelEvery = Math.max(1, Math.ceil(55 / slotW));
 
   return (
     <div className="adm-chart-box">
@@ -247,25 +263,26 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
             <>
               <span className="adm-muted">·</span>
               <span>
-                Local: <strong className="adm-mono">{formatInt(activeDay.local)}</strong>
+                Solo local: <strong className="adm-mono">{formatInt(activeDay.local)}</strong>
               </span>
               <span>
-                IA: <strong className="adm-mono">{formatInt(activeDay.ai)}</strong>
+                Intentos IA: <strong className="adm-mono">{formatInt(activeDay.ai)}</strong>
               </span>
               <span>
                 Sin resolver: <strong className="adm-mono">{formatInt(activeDay.unknown)}</strong>
               </span>
               <span>
-                Errores: <strong className="adm-mono">{formatInt(activeDay.errors)}</strong>
+                Incidencias: <strong className="adm-mono">{formatInt(activeDay.errors)}</strong>
               </span>
               <span>
-                Coste: <strong className="adm-mono">{formatUsd(activeDay.cost)}</strong>
+                Estimación: <strong className="adm-mono">{formatUsd(activeDay.cost)}</strong>
               </span>
               <span>
                 Tokens: <strong className="adm-mono">{formatInt(activeDay.tokens)}</strong>
               </span>
               <span>
-                Latencia: <strong className="adm-mono">{formatInt(activeDay.latencyMs)} ms</strong>
+                Media por pregunta:{' '}
+                <strong className="adm-mono">{formatInt(activeDay.latencyMs)} ms</strong>
               </span>
             </>
           ) : null}
@@ -273,28 +290,21 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
         <div className="adm-chart-legend" aria-hidden="true">
           <span className="adm-legend-item">
             <span className="adm-legend-swatch" style={{ backgroundColor: '#4ade80' }} />
-            Local
+            Solo local
           </span>
           <span className="adm-legend-item">
             <span className="adm-legend-swatch" style={{ backgroundColor: '#d97706' }} />
-            IA
-          </span>
-          <span className="adm-legend-item">
-            <span className="adm-legend-swatch" style={{ backgroundColor: '#94a3b8' }} />
-            Sin resolver
-          </span>
-          <span className="adm-legend-item">
-            <span className="adm-legend-swatch" style={{ backgroundColor: '#f87171' }} />
-            Errores
+            Intentos de IA
           </span>
         </div>
       </div>
 
       <svg
+        ref={ref}
         viewBox={`0 0 ${width} ${height}`}
         className="adm-chart-svg"
-        role="img"
-        aria-label={`Respuestas del asistente en los últimos ${days.length} días`}
+        role="group"
+        aria-label={`Preguntas al asistente en los últimos ${days.length} días`}
       >
         {ticks.map((tick, idx) => {
           const y = padT + innerH - (tick / maxVal) * innerH;
@@ -313,7 +323,7 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
                 y={y + 4}
                 textAnchor="end"
                 fill="#9e9ca6"
-                fontSize="10"
+                fontSize="11"
                 fontFamily="var(--adm-font-mono)"
               >
                 {formatInt(tick)}
@@ -327,20 +337,11 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
           const x = slotX + (slotW - barW) / 2;
           const hLocal = (day.local / maxVal) * innerH;
           const hAi = (day.ai / maxVal) * innerH;
-          const hUnknown = (day.unknown / maxVal) * innerH;
-          const hErrors = (day.errors / maxVal) * innerH;
-
-          let currentY = padT + innerH;
-          const yLocal = currentY - hLocal;
-          currentY = yLocal;
-          const yAi = currentY - hAi;
-          currentY = yAi;
-          const yUnknown = currentY - hUnknown;
-          currentY = yUnknown;
-          const yErrors = currentY - hErrors;
+          const yLocal = padT + innerH - hLocal;
+          const yAi = yLocal - hAi;
 
           const isSelected = idx === activeIdx;
-          const showLabel = idx % labelEvery === 0 || idx === days.length - 1;
+          const showLabel = (days.length - 1 - idx) % labelEvery === 0;
 
           return (
             <g
@@ -348,7 +349,7 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
               className={`adm-chart-col${isSelected ? ' adm-chart-col--active' : ''}`}
               tabIndex={0}
               role="button"
-              aria-label={`${day.date}: ${day.local} locales, ${day.ai} IA, ${day.unknown} sin resolver, ${day.errors} errores, coste ${formatUsd(day.cost)}`}
+              aria-label={`${day.date}: ${day.local} locales, ${day.ai} intentos IA, ${day.unknown} sin resolver, ${day.errors} incidencias, estimación ${formatUsd(day.cost)}`}
               onMouseEnter={() => setSelectedIndex(idx)}
               onFocus={() => setSelectedIndex(idx)}
               onClick={() => setSelectedIndex(idx)}
@@ -374,19 +375,13 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
               {hAi > 0 ? (
                 <rect x={x} y={yAi} width={barW} height={hAi} fill="#d97706" rx="1" />
               ) : null}
-              {hUnknown > 0 ? (
-                <rect x={x} y={yUnknown} width={barW} height={hUnknown} fill="#94a3b8" rx="1" />
-              ) : null}
-              {hErrors > 0 ? (
-                <rect x={x} y={yErrors} width={barW} height={hErrors} fill="#f87171" rx="1" />
-              ) : null}
               {showLabel ? (
                 <text
                   x={slotX + slotW / 2}
                   y={height - 8}
                   textAnchor="middle"
                   fill={isSelected ? '#f5f3ef' : '#9e9ca6'}
-                  fontSize="10"
+                  fontSize="11"
                   fontFamily="var(--adm-font-mono)"
                 >
                   {formatDayShort(day.date)}
@@ -396,6 +391,10 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
           );
         })}
       </svg>
+      <p className="adm-panel-desc">
+        Cada pregunta cuenta una vez. Los intentos de IA incluyen fallos. Una pregunta sin resolver
+        también puede tener una incidencia.
+      </p>
     </div>
   );
 }

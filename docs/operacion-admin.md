@@ -15,6 +15,17 @@ Puedes volver a generar la contraseña local si la pierdes. Los cambios de confi
 
 Las fichas bilingües están en [src/content/projects](../src/content/projects/). Los originales de las imágenes se guardan en [private-assets/images/projects](../private-assets/images/projects/). Al ocultar una ficha, comprueba el catálogo, sus imágenes, el mapa del sitio y las respuestas del asistente. Ocultar un proyecto en el panel conserva sus archivos en Git. Añade solo material que se pueda compartir.
 
+## Interpretar el resumen
+
+El selector de 7 o 30 días agrupa actividad por fecha de Madrid. Las vistas, los clics y los inicios de chat son eventos. Una misma persona puede generar varios.
+
+- **Solo local** cuenta preguntas que no iniciaron un intento de clasificación externa. **Intentos de IA** incluye los que terminaron con una respuesta local. La gráfica suma estas dos categorías una sola vez.
+- **Sin resolver** indica que el asistente no encontró la información. Puede coincidir con una incidencia. La latencia es la media de procesamiento de todas las preguntas registradas, incluidas las locales.
+- **Ver incidencias** muestra la causa, el recuento y la hora más reciente por día. Los registros antiguos solo aportan un total. El desglose no contiene preguntas, respuestas ni direcciones IP.
+- **Coste estimado** suma los importes disponibles en el periodo elegido. Para Vertex AI se aplican las tarifas de texto del modelo a los tokens declarados, incluido el razonamiento. Una respuesta mal formada puede tener coste. La factura y los créditos se consultan en el proveedor.
+
+En **Asistente IA**, el presupuesto se reinicia a los 30 días del primer intento. Este ciclo puede tener fechas distintas al gráfico. El importe comprometido incluye el coste redondeado y las reservas pendientes. Un error HTTP de Vertex AI sin cargo libera su reserva. Si no se conoce el coste, por ejemplo tras un tiempo de espera agotado, se mantiene la reserva hasta el reinicio. El saldo anterior al desglose se muestra por separado para evitar atribuirlo a consumo o reservas sin pruebas.
+
 ## Pruebas reproducibles
 
 - `npm run test:panel` levanta una instancia temporal con contraseña efímera. Requiere Chromium de Playwright o una ruta al ejecutable en `CHROME_PATH`.

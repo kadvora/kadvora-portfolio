@@ -12,9 +12,9 @@ import { Conflict, getSettings, saveSettings, history } from '@/lib/admin/settin
 import { getKV } from '@/lib/admin/kv';
 import { getMetrics } from '@/lib/admin/metrics';
 import { thresholds, budgetMessage, smtpReady, type Maintenance } from '@/lib/admin/alerts';
-import { chatAdmin, budgetState } from '@/lib/chat/store';
+import { chatAdmin, budgetState, withinCycleLimit } from '@/lib/chat/store';
 import { ChatIssue } from '@/lib/chat/moderation';
-import { liveMode, liveProvider } from '@/lib/chat/router';
+import { configuredModel, liveProvider } from '@/lib/chat/router';
 import { randomUUID } from 'node:crypto';
 
 export const prerender = false;
@@ -88,7 +88,13 @@ async function dashboard() {
   const alerts = thresholds(chat.spent, settings.budget).map((level) =>
     budgetMessage(level, chat.spent, settings.budget),
   );
-  const live = liveMode() && settings.chat && settings.budget > chat.spent;
+  const provider = liveProvider();
+  const canReserve = withinCycleLimit(
+    settings.budget,
+    Math.round(chat.spent * 1_000_000),
+    chat.attempts,
+  );
+  const live = provider && settings.chat && canReserve;
   const health = [
     { name: 'Portfolio', status: 'ok', detail: 'Configuración v' + settings.version, at },
     {
@@ -104,7 +110,12 @@ async function dashboard() {
       at,
     },
     {
-      name: liveProvider() === 'openrouter' ? 'OpenRouter' : 'Vertex AI (Gemini)',
+      name:
+        provider === 'openrouter'
+          ? 'OpenRouter'
+          : provider === 'vertex'
+            ? 'Vertex AI (Gemini)'
+            : 'Clasificación externa',
       status: !live
         ? 'off'
         : !metrics.providerAt
@@ -113,8 +124,14 @@ async function dashboard() {
             ? 'degraded'
             : 'ok',
       detail: live
-        ? (metrics.providerFailed ? 'Última consulta con incidencia · ' : '') + metrics.model
-        : 'Sin consultas externas',
+        ? metrics.providerFailed
+          ? 'Último intento con incidencia. Consulta el detalle en Asistente IA.'
+          : metrics.model
+        : !provider
+          ? 'Modo local'
+          : !settings.chat
+            ? 'Asistente desactivado'
+            : 'Sin margen para otra reserva',
       at: live && metrics.providerAt ? metrics.providerAt : at,
     },
     {
@@ -154,7 +171,7 @@ async function dashboard() {
       summary,
       url: import.meta.env.DEV ? 'http://127.0.0.1:4322' : new URL(import.meta.env.SITE).origin,
     })),
-    metrics,
+    metrics: { ...metrics, budget: chat, canReserve, configuredModel: configuredModel(), provider },
     health,
     alerts,
     audit: entries,

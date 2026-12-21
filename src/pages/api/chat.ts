@@ -1,7 +1,7 @@
 import { boundedText, clientOrigin } from '@/lib/admin/request';
 import type { APIContext, APIRoute } from 'astro';
 import { z } from 'zod';
-import { recordTurn } from '@/lib/admin/metrics';
+import { recordTurn, type Turn } from '@/lib/admin/metrics';
 import { getSettings, type Settings } from '@/lib/admin/settings';
 import {
   archivePolicy,
@@ -23,7 +23,7 @@ import {
 } from '@/lib/chat/contract';
 import { ChatIssue } from '@/lib/chat/moderation';
 import { answer, liveMode, liveProvider } from '@/lib/chat/router';
-import { clientIp, getStore, type ChatStore } from '@/lib/chat/store';
+import { clientIp, getStore, validCost, type ChatStore } from '@/lib/chat/store';
 import { ActiveLocaleSchema } from '@/lib/schemas/content';
 
 export const prerender = false;
@@ -167,7 +167,8 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
 
   const at = Date.now();
   let providerError = false;
-  const metric = {
+  let localFallback = false;
+  const metric: Turn = {
     topic: 'error',
     unknown: false,
     ai: false,
@@ -176,7 +177,7 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
     latencyMs: 0,
     newChat: data.newChat ?? data.messages.length === 1,
     error: true,
-    model: undefined as string | undefined,
+    outcome: 'interrupted',
   };
   try {
     // Whitelist the only fields the router may use. A prior transcript, a
@@ -193,16 +194,29 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
         if (!settle) return;
         metric.ai = true;
         providerError = true;
-        return async (cost: unknown, tokens?: number, model?: string, error = false) => {
-          await settle(cost);
-          providerError = error || typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0;
-          if (typeof cost === 'number' && Number.isFinite(cost) && cost >= 0) metric.cost = cost;
+        return async (cost: unknown, tokens?: number, model?: string) => {
+          if (validCost(cost)) {
+            metric.cost = cost;
+            providerError = false;
+          } else {
+            metric.failure = 'missing_usage';
+          }
           if (tokens !== undefined && Number.isSafeInteger(tokens) && tokens >= 0)
             metric.tokens = tokens;
           if (model && /^[a-zA-Z0-9_.:/-]{1,120}$/.test(model)) metric.model = model;
+          try {
+            await settle(cost);
+          } catch {
+            metric.failure = 'accounting';
+            providerError = true;
+          }
         };
       },
       signal,
+      (code) => {
+        localFallback = true;
+        if (metric.failure !== 'accounting') metric.failure = code;
+      },
     );
     if (!result.ok) return json(result, result.status);
     const checked = ChatSuccessResponseSchema.parse(result);
@@ -233,7 +247,8 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
     Object.assign(metric, {
       topic,
       unknown,
-      error: providerError || (metric.ai && checked.mode === 'mock'),
+      error: providerError || !!metric.failure || (metric.ai && checked.mode === 'mock'),
+      outcome: !metric.ai ? 'local' : localFallback ? 'fallback' : 'external',
     });
     return json({
       ...checked,

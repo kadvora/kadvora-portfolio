@@ -1,6 +1,7 @@
 import { getKV } from './kv';
 import { catalog, baseProfile } from '../content/loader';
 import { expertiseChoices } from '../chat/expertise';
+import type { ChatFailure } from '../chat/router';
 
 const dayMs = 86_400_000;
 const dayFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
@@ -17,6 +18,11 @@ function emptyDay(date: string) {
     ai: 0,
     unknown: 0,
     errors: 0,
+    incidents: {} as Partial<Record<ChatFailure, { count: number; lastAt: number }>>,
+    externalAnswers: 0,
+    localFallbacks: 0,
+    interrupted: 0,
+    interruptedAI: 0,
     cost: 0,
     tokens: 0,
     latencyMs: 0,
@@ -29,7 +35,7 @@ function emptyDay(date: string) {
   };
 }
 type Daily = ReturnType<typeof emptyDay>;
-type Turn = {
+export type Turn = {
   topic: string;
   unknown: boolean;
   ai: boolean;
@@ -38,6 +44,8 @@ type Turn = {
   latencyMs: number;
   newChat: boolean;
   error: boolean;
+  failure?: ChatFailure;
+  outcome?: 'local' | 'external' | 'fallback' | 'interrupted';
   model?: string;
 };
 const knownTopics = new Set([
@@ -101,7 +109,19 @@ export async function recordTurn(turn: Turn) {
       d.providerAt = Date.now();
       d.providerFailed = turn.error;
     } else d.local++;
-    if (turn.error) d.errors++;
+    if (turn.outcome === 'external') d.externalAnswers = (d.externalAnswers ?? 0) + 1;
+    if (turn.outcome === 'fallback') d.localFallbacks = (d.localFallbacks ?? 0) + 1;
+    if (turn.outcome === 'interrupted') {
+      d.interrupted = (d.interrupted ?? 0) + 1;
+      if (turn.ai) d.interruptedAI = (d.interruptedAI ?? 0) + 1;
+    }
+    if (turn.error) {
+      d.errors++;
+      const code = turn.failure ?? 'processing';
+      d.incidents ??= {};
+      const previous = d.incidents[code];
+      d.incidents[code] = { count: (previous?.count ?? 0) + 1, lastAt: Date.now() };
+    }
     if (turn.unknown) d.unknown++;
     if (turn.model && /^[\w./:-]{1,120}$/.test(turn.model)) d.model = turn.model;
     d.cost += turn.cost || 0;
@@ -167,6 +187,9 @@ export async function getMetrics(spent: number) {
     topics,
     routes,
     links,
+    exampleLabels: Object.fromEntries(
+      baseProfile.automations.map((example, i) => ['example' + i, example.title.es]),
+    ),
     spent,
     providerAt,
     providerFailed,

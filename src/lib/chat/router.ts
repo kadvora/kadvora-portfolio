@@ -40,6 +40,26 @@ function allowedChoices() {
 }
 
 export type LiveProvider = 'vertex' | 'openrouter';
+export type ChatFailure =
+  | 'credentials'
+  | 'configuration'
+  | 'timeout'
+  | 'cancelled'
+  | 'network'
+  | 'invalid_response'
+  | 'missing_usage'
+  | 'accounting'
+  | 'processing'
+  | `http_${number}`;
+
+class ClassificationError extends Error {
+  constructor(
+    readonly code: ChatFailure,
+    readonly unbilled = false,
+  ) {
+    super(code);
+  }
+}
 
 const PROJECT_ID_RE = /^[a-z][a-z0-9-]{4,29}$/;
 const VERTEX_LOCATION_RE = /^(?:global|eu|[a-z]+-[a-z]+\d+)$/;
@@ -80,18 +100,34 @@ function approvedProviders() {
     .filter(Boolean);
 }
 
-function vertexCostUsd(model: string, promptTokens: number, outputTokens: number): number {
-  const lower = model.toLowerCase();
-  const [inPerM, outPerM] = lower.startsWith('gemini-2.5-flash-lite')
-    ? [0.1, 0.4]
-    : lower.startsWith('gemini-3.1-flash-lite')
-      ? [0.25, 1.5]
-      : lower.startsWith('gemini-3.5-flash-lite')
-        ? [0.3, 2.5]
-        : [0.33, 2.75];
-  return (
-    (Math.max(0, promptTokens) * inPerM + Math.max(0, outputTokens) * outPerM) / 1_000_000
-  );
+const vertexModel = () => (process.env.VERTEX_MODEL || 'gemini-3.5-flash-lite').trim();
+const openRouterModel = () =>
+  process.env.OPENROUTER_PRIMARY_MODEL || 'deepseek/deepseek-v4.1-flash-1214';
+
+export function configuredModel() {
+  const provider = liveProvider();
+  const model =
+    provider === 'vertex' ? vertexModel() : provider === 'openrouter' ? openRouterModel() : '';
+  return /^[\w./:-]{1,120}$/.test(model) ? model : '';
+}
+
+// Standard text prices per million tokens. Unknown prices or incomplete usage
+// must not silently release a reservation. See cloud.google.com/model-garden/pricing.
+export function vertexCostUsd(model: string, input: number, output: number, location: string) {
+  if (!Number.isSafeInteger(input) || input <= 0 || !Number.isSafeInteger(output) || output < 0)
+    return undefined;
+  const lower = model.toLowerCase().replace(/-\d{3}$/, '');
+  const global = location === 'global';
+  switch (lower) {
+    case 'gemini-2.5-flash-lite':
+      return (input * 0.1 + output * 0.4) / 1_000_000;
+    case 'gemini-3.1-flash-lite':
+      return (input * (global ? 0.25 : 0.275) + output * (global ? 1.5 : 1.65)) / 1_000_000;
+    case 'gemini-3.5-flash-lite':
+      return (input * (global ? 0.3 : 0.33) + output * (global ? 2.5 : 2.75)) / 1_000_000;
+    default:
+      return undefined;
+  }
 }
 
 export function parseChoice(content: string) {
@@ -132,13 +168,13 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
   if (activeProvider === 'vertex') {
     const project = vertexProject();
     const location = (process.env.VERTEX_LOCATION || 'global').trim();
-    const model = (process.env.VERTEX_MODEL || 'gemini-3.5-flash-lite').trim();
+    const model = vertexModel();
     if (
       !PROJECT_ID_RE.test(project) ||
       !VERTEX_LOCATION_RE.test(location) ||
       !VERTEX_MODEL_RE.test(model)
     ) {
-      throw new Error('Invalid Vertex AI configuration');
+      throw new ClassificationError('configuration', true);
     }
     const thinkingConfig = /^gemini-(?:3|4)/i.test(model)
       ? { thinkingLevel: 'MINIMAL', includeThoughts: false }
@@ -158,9 +194,11 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
         thinkingConfig,
       },
     });
-    if (Buffer.byteLength(vertexBody) > 7000) throw new Error('Topic catalog too large');
-    const token = await getVertexAuth().getAccessToken();
-    if (!token) throw new Error('Missing Vertex AI IAM token');
+    if (Buffer.byteLength(vertexBody) > 7000) throw new ClassificationError('configuration', true);
+    const token = await getVertexAuth()
+      .getAccessToken()
+      .catch(() => null);
+    if (!token) throw new ClassificationError('credentials', true);
     const host =
       location === 'global' ? 'aiplatform.googleapis.com' : `${location}-aiplatform.googleapis.com`;
     const url = `https://${host}/v1/projects/${project}/locations/${location}/publishers/google/models/${model}:generateContent`;
@@ -174,21 +212,34 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
       signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]),
       body: vertexBody,
     });
-    if (!response.ok) throw new Error('Upstream HTTP ' + response.status);
+    // Google bills only HTTP 200 responses. Network timeouts remain uncertain.
+    if (response.status !== 200) throw new ClassificationError(`http_${response.status}`, true);
     const result = await response.json();
+    if (!result || typeof result !== 'object') throw new ClassificationError('invalid_response');
     const usage = result.usageMetadata ?? {};
-    const promptTokens = Number(usage.promptTokenCount ?? 0);
+    const promptTokens = usage.promptTokenCount;
+    const candidates = usage.candidatesTokenCount;
+    const thoughts = usage.thoughtsTokenCount ?? 0;
     const outputTokens =
-      Number(usage.candidatesTokenCount ?? 0) + Number(usage.thoughtsTokenCount ?? 0);
-    const totalTokens = Number(usage.totalTokenCount ?? promptTokens + outputTokens);
+      Number.isSafeInteger(candidates) &&
+      candidates >= 0 &&
+      Number.isSafeInteger(thoughts) &&
+      thoughts >= 0
+        ? candidates + thoughts
+        : NaN;
+    const totalTokens = usage.totalTokenCount ?? promptTokens + outputTokens;
     const resolvedModel = typeof result.modelVersion === 'string' ? result.modelVersion : model;
-    const cost = vertexCostUsd(resolvedModel, promptTokens, outputTokens);
+    const cost =
+      totalTokens === promptTokens + outputTokens
+        ? vertexCostUsd(resolvedModel, promptTokens, outputTokens, location)
+        : undefined;
     await settle(cost, totalTokens, resolvedModel);
     if (import.meta.env.DEV || process.env.CHAT_LOG_USAGE === '1') {
       console.info('Chat usage', resolvedModel, promptTokens, outputTokens, cost);
     }
     const parts: Array<{ text?: unknown; thought?: unknown }> =
-      result.candidates?.[0]?.content?.parts ?? [];
+      result.candidates?.[0]?.content?.parts;
+    if (!Array.isArray(parts)) throw new ClassificationError('invalid_response');
     const content = parts
       .filter((part) => !part?.thought && typeof part?.text === 'string')
       .map((part) => String(part.text))
@@ -196,7 +247,7 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
     return parseChoice(content);
   }
   const body = JSON.stringify({
-    model: process.env.OPENROUTER_PRIMARY_MODEL || 'deepseek/deepseek-v4.1-flash-1214',
+    model: openRouterModel(),
     max_tokens: 4096,
     temperature: 0,
     reasoning: { enabled: false },
@@ -222,7 +273,7 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
       },
     },
   });
-  if (Buffer.byteLength(body) > 7000) throw new Error('Topic catalog too large');
+  if (Buffer.byteLength(body) > 7000) throw new ClassificationError('configuration', true);
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     redirect: 'error',
@@ -233,8 +284,9 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
     signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]),
     body,
   });
-  if (!response.ok) throw new Error('Upstream HTTP ' + response.status);
+  if (!response.ok) throw new ClassificationError(`http_${response.status}`);
   const result = await response.json();
+  if (!result || typeof result !== 'object') throw new ClassificationError('invalid_response');
   await settle(result.usage?.cost, result.usage?.total_tokens, result.model);
   if (import.meta.env.DEV || process.env.CHAT_LOG_USAGE === '1') {
     console.info(
@@ -245,13 +297,16 @@ async function classify(data: ChatRequest, settle: Settlement, signal?: AbortSig
       result.usage?.cost,
     );
   }
-  return parseChoice(result.choices[0].message.content);
+  const content = result.choices?.[0]?.message?.content;
+  if (typeof content !== 'string') throw new ClassificationError('invalid_response');
+  return parseChoice(content);
 }
 
 export async function answer(
   data: ChatRequest,
   reserve: () => Settlement | undefined | Promise<Settlement | undefined>,
   signal?: AbortSignal,
+  onFailure?: (code: ChatFailure) => void,
 ): Promise<ChatResponse> {
   const projects = getProjects();
   const { locale } = data;
@@ -374,10 +429,25 @@ export async function answer(
     });
     return result.ok ? { ...result, mode, topic } : result;
   } catch (error) {
-    console.warn(
-      'Chat falling back to local answers',
-      error instanceof Error && /^Upstream HTTP \d+$/.test(error.message) ? error.message : '',
-    );
+    const code =
+      error instanceof ClassificationError
+        ? error.code
+        : error instanceof Error && error.name === 'TimeoutError'
+          ? 'timeout'
+          : error instanceof Error && error.name === 'AbortError'
+            ? 'cancelled'
+            : error instanceof TypeError
+              ? 'network'
+              : 'invalid_response';
+    if (error instanceof ClassificationError && error.unbilled) {
+      try {
+        await settle(0);
+      } catch {
+        onFailure?.('accounting');
+      }
+    }
+    onFailure?.(code);
+    console.warn('Chat falling back to local answers', code);
     return fallback();
   }
 }
