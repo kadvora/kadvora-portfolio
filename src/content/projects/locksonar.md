@@ -89,7 +89,6 @@ packagistUrl: https://packagist.org/packages/kadvora/module-locksonar
 icon: /images/projects/locksonar/locksonar-icon.svg
 gallery:
   - id: dashboard
-    zoomStart: 0.06
     src: /images/projects/locksonar/dashboard.png
     width: 2880
     height: 1800
@@ -103,7 +102,6 @@ gallery:
       es: Captura real del panel de seguridad de LockSonar en Magento Adminhtml
       en: Real screenshot of the LockSonar security dashboard inside Magento Adminhtml
   - id: executive-report
-    zoomStart: 0.14
     src: /images/projects/locksonar/executive-report.png
     width: 2880
     height: 1800

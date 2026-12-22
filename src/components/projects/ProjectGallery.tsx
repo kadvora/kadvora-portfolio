@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, X } from 'lucide-react';
 import type { Dictionary } from '@/i18n';
-import { previewSources } from './previews';
+import { previewSources, shotVariants } from './previews';
 import './gallery.css';
 
 export interface ShowcaseShot {
@@ -9,7 +9,7 @@ export interface ShowcaseShot {
   src: string;
   width: number;
   height: number;
-  zoomStart?: number;
+  lightSrc?: string;
   tabLabel: string;
   caption: string;
   alt: string;
@@ -35,27 +35,29 @@ interface GalleryProps {
 }
 
 function Preview({ item, compact }: { item: ShowcaseShot; compact: boolean }) {
-  const sources = previewSources(item.src, item.width);
   // Lazy images use their measured width. Supply an estimate for older browsers.
   const sizes = compact
     ? 'auto, (max-width: 760px) 88vw, min(50vw, 680px)'
     : '(max-width: 1024px) 96vw, 960px';
 
-  return (
-    <picture>
-      {sources && <source type="image/avif" srcSet={sources.avif} sizes={sizes} />}
-      {sources && <source type="image/webp" srcSet={sources.webp} sizes={sizes} />}
-      <img
-        src={item.src}
-        alt={item.alt}
-        loading={compact ? 'lazy' : 'eager'}
-        fetchPriority={compact ? 'auto' : 'high'}
-        decoding="async"
-        width={item.width}
-        height={item.height}
-      />
-    </picture>
-  );
+  return shotVariants(item.src, item.lightSrc).map(({ src, theme }) => {
+    const sources = previewSources(src, item.width);
+    return (
+      <picture key={src} data-shot-theme={theme}>
+        {sources && <source type="image/avif" srcSet={sources.avif} sizes={sizes} />}
+        {sources && <source type="image/webp" srcSet={sources.webp} sizes={sizes} />}
+        <img
+          src={src}
+          alt={item.alt}
+          loading={compact || theme ? 'lazy' : 'eager'}
+          fetchPriority={compact ? 'auto' : 'high'}
+          decoding="async"
+          width={item.width}
+          height={item.height}
+        />
+      </picture>
+    );
+  });
 }
 
 export default function ProjectGallery({
@@ -174,19 +176,19 @@ function Viewer({ shots, projectName, labels, active, onChange, onClose }: Viewe
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const titleId = useId();
   // Null fits the frame. All other values refer to the original image, independent of CSS breakpoints.
-  const [scale, setScale] = useState<number | null>(1);
+  const [scale, setScale] = useState<number | null>(null);
   const [fitScale, setFitScale] = useState(1);
   const ratio = scale ?? fitScale;
   const min = Math.min(fitScale, 1);
   const max = 3;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current!;
     modal.showModal();
     return () => modal.close();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = viewport.current!;
     function measure() {
       setFitScale(Math.min(el.clientWidth / shot.width, el.clientHeight / shot.height, 1));
@@ -195,7 +197,7 @@ function Viewer({ shots, projectName, labels, active, onChange, onClose }: Viewe
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     el.scrollTop = 0;
-    el.scrollLeft = shot.width * (shot.zoomStart ?? 0);
+    el.scrollLeft = 0;
     return () => observer.disconnect();
   }, [shot]);
 
@@ -215,7 +217,7 @@ function Viewer({ shots, projectName, labels, active, onChange, onClose }: Viewe
   }
 
   function change(delta: number) {
-    setScale(1);
+    setScale(null);
     onChange((active + delta + shots.length) % shots.length);
   }
 
@@ -328,15 +330,19 @@ function Viewer({ shots, projectName, labels, active, onChange, onClose }: Viewe
         }}
         onDoubleClick={() => zoom(scale === null ? 1 : null)}
       >
-        <img
-          key={shot.id}
-          src={shot.src}
-          alt={shot.alt}
-          width={shot.width}
-          height={shot.height}
-          draggable={false}
-          style={{ width: shot.width * ratio, height: shot.height * ratio }}
-        />
+        {shotVariants(shot.src, shot.lightSrc).map(({ src, theme }) => (
+          <img
+            key={src}
+            data-shot-theme={theme}
+            src={src}
+            alt={shot.alt}
+            loading="lazy"
+            width={shot.width}
+            height={shot.height}
+            draggable={false}
+            style={{ width: shot.width * ratio, height: shot.height * ratio }}
+          />
+        ))}
       </div>
 
       <div className="viewer-footer">

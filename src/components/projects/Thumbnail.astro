@@ -1,6 +1,6 @@
 ---
 import type { Project } from '@/lib/schemas/content';
-import { previewSources } from './previews';
+import { previewSources, shotVariants } from './previews';
 
 interface Props {
   project: Project;
@@ -10,17 +10,19 @@ interface Props {
 const { project, width } = Astro.props;
 const shot = project.gallery?.[0];
 const image = shot?.src ?? project.coverImage;
-const sources = shot && previewSources(shot.src, Math.min(shot.width, width * 4));
 const sizes = `auto, ${width}px`;
 ---
 
-{image && (
-  <picture>
-    {sources && <source type="image/avif" srcset={sources.avif} sizes={sizes} />}
-    {sources && <source type="image/webp" srcset={sources.webp} sizes={sizes} />}
-    <img src={image} alt="" width={width} height={width * 5 / 8} loading="lazy" decoding="async" />
-  </picture>
-)}
+{image && shotVariants(image, shot?.lightSrc).map(({ src, theme }) => {
+  const sources = shot && previewSources(src, Math.min(shot.width, width * 4));
+  return (
+    <picture data-shot-theme={theme}>
+      {sources && <source type="image/avif" srcset={sources.avif} sizes={sizes} />}
+      {sources && <source type="image/webp" srcset={sources.webp} sizes={sizes} />}
+      <img src={src} alt="" width={width} height={width * 5 / 8} loading="lazy" decoding="async" />
+    </picture>
+  );
+})}
 
 <style>
   img {

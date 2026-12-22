@@ -12,17 +12,17 @@ statusLabel:
   en: Published · Open source (MIT)
 title: Kadvora Portfolio
 tagline:
-  es: Cómo construí esta web y el asistente que responde sobre mi trabajo.
-  en: How I built this site and the assistant that answers questions about my work.
+  es: Mis proyectos, desde el problema inicial hasta el código.
+  en: My projects, from the original problem to the code.
 summary:
-  es: Si oculto un proyecto en el panel, desaparece de la portada y el asistente deja de recomendarlo. Ambos consultan el mismo catálogo en español e inglés.
-  en: When I hide a project in the editor, it disappears from the homepage and the assistant stops recommending it. Both use the same bilingual catalog.
+  es: Creé esta web para mostrar cómo trabajo. Aquí puedes explorar mis proyectos, revisar el código y preguntar al asistente por mi experiencia en español o en inglés.
+  en: I built this site to show how I work. You can explore my projects, review the code and ask the assistant about my experience in English or Spanish.
 problem:
-  es: Quería que alguien que busca un perfil técnico pudiera entender mi experiencia en un vistazo y profundizar en el código si le interesaba. Al añadir un asistente, surgió otra pregunta. ¿Cómo evitar que recomendara una ficha que ya había retirado?
-  en: I wanted hiring teams to get a quick sense of my experience and dive into the code if they were interested. Adding an assistant raised another question. How could I stop it from recommending a project I had taken down?
+  es: Si estás pensando en trabajar conmigo, probablemente quieras saber si ya he resuelto un problema parecido al tuyo y cómo lo abordé. Eso cuesta verlo en un currículum o en una lista de repositorios.
+  en: If you’re thinking about working with me, you probably want to know whether I’ve solved a problem like yours and how I approached it. That’s hard to tell from a résumé or a list of repositories.
 solution:
-  es: Escribí una ficha por proyecto con los textos en ambos idiomas, capturas y enlaces al código. Desde el panel decido qué fichas se ven y en qué orden. La web y el asistente consultan esa selección en cada petición.
-  en: Each project has one file with copy in both languages, screenshots and links to the code. I use the editor to choose which projects appear and in what order. The site and assistant read that selection on each request.
+  es: En la portada resumo qué resuelve cada proyecto. En su ficha explico por qué elegí esa solución, muestro el resultado con capturas y enlazo el código para que puedas revisarlo.
+  en: The homepage sums up the problem each project solves. In each case study, I explain why I chose that approach, show the result in screenshots and link to the code for review.
 architectureSummary:
   es: Astro genera la página en el servidor. React se ocupa de la galería, el chat y el panel de edición.
   en: Astro renders pages on the server. React handles the gallery, chat and editor.
@@ -52,12 +52,12 @@ architectureNodes:
       es: El asistente reconoce algunas preguntas de forma local. Para otras puede pedir a un modelo que elija un tema. El servidor selecciona los textos y enlaces de la ficha correspondiente.
       en: The assistant recognizes some questions locally. For others, it can ask a model to pick a topic. The server selects the text and links from the matching project.
 highlights:
-  - es: Cambia de idioma a mitad de una ficha. La página conserva tu posición de lectura.
-    en: Switch languages halfway through a case study. The page keeps your reading position.
-  - es: Abre una captura y usa las teclas + y − para examinar los detalles. Pulsa Escape para volver a la ficha.
-    en: Open a screenshot and use the + and − keys to inspect the details. Press Escape to return to the project.
-  - es: Pregunta al asistente por los proyectos publicados y compara su respuesta con el catálogo.
-    en: Ask the assistant about published projects and compare its answer with the catalog.
+  - es: Puedes pasar de una captura del proyecto al código fuente desde la misma ficha.
+    en: Each case study lets you go from a screenshot of the project to its source code.
+  - es: Si cambias de idioma a mitad de una ficha, puedes seguir leyendo donde lo dejaste.
+    en: Switch languages halfway through a case study and pick up where you left off.
+  - es: El asistente usa el mismo catálogo que la web. Si retiro un proyecto, deja de recomendarlo.
+    en: The assistant uses the same catalog as the website. When I take a project off the site, the assistant stops recommending it.
 stack:
   - Astro
   - React
@@ -71,6 +71,7 @@ repoUrl: https://github.com/kadvora/kadvora-portfolio
 gallery:
   - id: home
     src: /images/projects/kadvora-portfolio/home.png
+    lightSrc: /images/projects/kadvora-portfolio/home-light.png
     width: 1440
     height: 900
     tabLabel:
@@ -80,11 +81,11 @@ gallery:
       es: La portada reúne el perfil, la disponibilidad y los enlaces de contacto.
       en: The homepage brings together my profile, availability and contact links.
     alt:
-      es: Portada de Kadvora en inglés y modo oscuro con el perfil de Alberto Brunet Llinas.
-      en: Kadvora homepage in English, showing Alberto Brunet Llinas’s profile in dark mode.
+      es: Portada de Kadvora en inglés con el perfil de Alberto Brunet Llinas.
+      en: Kadvora homepage in English, showing Alberto Brunet Llinas’s profile.
   - id: assistant
-    zoomStart: 0.51
     src: /images/projects/kadvora-portfolio/assistant.png
+    lightSrc: /images/projects/kadvora-portfolio/assistant-light.png
     width: 1440
     height: 900
     tabLabel:
@@ -94,6 +95,6 @@ gallery:
       es: El asistente responde en el idioma de la página a partir del perfil profesional.
       en: The assistant draws on my professional profile to answer in the language of the page.
     alt:
-      es: Asistente de Kadvora abierto sobre la portada en español y modo claro.
-      en: Kadvora assistant open on the Spanish homepage in light mode.
+      es: Asistente de Kadvora abierto sobre la portada en español.
+      en: Kadvora assistant open on the Spanish homepage.
 ---

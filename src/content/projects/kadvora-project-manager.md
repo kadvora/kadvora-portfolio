@@ -70,6 +70,7 @@ repoUrl: https://github.com/kadvora/kadvora-project-manager
 gallery:
   - id: office-day
     src: /images/projects/kadvora-project-manager/office-day.png
+    lightSrc: /images/projects/kadvora-project-manager/office-day-light.png
     width: 1440
     height: 900
     tabLabel:
@@ -82,8 +83,8 @@ gallery:
       es: Oficina en píxeles con agentes en las salas de desarrollo, seguridad y pruebas.
       en: Pixel art office showing agents in the development, security and testing rooms.
   - id: diff-gate
-    zoomStart: 0.53
     src: /images/projects/kadvora-project-manager/diff-gate.png
+    lightSrc: /images/projects/kadvora-project-manager/diff-gate-light.png
     width: 1440
     height: 900
     tabLabel:

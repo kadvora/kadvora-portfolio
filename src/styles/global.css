@@ -154,6 +154,12 @@
   display: inline-flex;
 }
 
+/* Honor the visitor's choice even when it differs from the OS color scheme. */
+[data-theme='dark'] [data-shot-theme='light'],
+[data-theme='light'] [data-shot-theme='dark'] {
+  display: none;
+}
+
 .page-width {
   width: min(88%, clamp(69rem, 104svh, 76rem));
   margin-inline: auto;

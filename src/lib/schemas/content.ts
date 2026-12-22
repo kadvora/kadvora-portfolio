@@ -155,9 +155,9 @@ export const ArchitectureNodeSchema = z.object({
 export const GalleryImageSchema = z.object({
   id: z.string().trim().min(1),
   src: z.string().trim().min(1),
+  lightSrc: z.string().trim().min(1).optional(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
-  zoomStart: z.number().min(0).max(1).optional(),
   tabLabel: LocalizedTextSchema,
   caption: LocalizedTextSchema,
   alt: LocalizedTextSchema,

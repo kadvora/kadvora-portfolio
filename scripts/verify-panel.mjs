@@ -334,6 +334,46 @@ try {
   await post({ action: 'logout' });
   assert.equal((await state()).authenticated, false);
   await post({ action: 'read', id: proof.conversationId }, 401);
+  // The viewer must fit high-resolution originals on first open and after navigation.
+  await page.goto(url + '/es/projects/locksonar/');
+  const preview = page.locator('.gallery-preview:visible');
+  await preview.scrollIntoViewIfNeeded();
+  await page.locator('astro-island:not([ssr]) .gallery-preview:visible').click();
+  const viewer = page.locator('.viewer-image');
+  async function checkFit(filename) {
+    const image = viewer.locator('img:visible');
+    // A lazy image can be visible before Chromium starts fetching its source.
+    await page.waitForFunction((name) =>
+      [...document.querySelectorAll('.viewer-image img')].some((img) =>
+        img.getClientRects().length && img.currentSrc.endsWith('/' + name) &&
+        img.complete && img.naturalWidth > 0,
+      ), filename,
+    );
+    await image.evaluate((img) => img.decode());
+    assert((await image.getAttribute('src')).endsWith('/' + filename));
+    assert.equal(await viewer.getAttribute('data-pan'), 'false');
+    assert(await viewer.evaluate((el) =>
+      el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ));
+  }
+  await checkFit('dashboard.png');
+  await page.keyboard.press('1');
+  await page.locator('.viewer-image[data-pan=true]').waitFor();
+  await page.keyboard.press('ArrowRight');
+  await viewer.locator('img[src$="/executive-report.png"]').waitFor();
+  await checkFit('executive-report.png');
+  await page.keyboard.press('Escape');
+  await page.goto(url + '/es/projects/kadvora-portfolio/');
+  await preview.scrollIntoViewIfNeeded();
+  const isLight = async () => (await page.locator('html').getAttribute('data-theme')) === 'light';
+  const initialLight = await isLight();
+  await page.locator('[data-theme-toggle]').click();
+  assert.notEqual(await isLight(), initialLight);
+  const filename = initialLight ? 'home.png' : 'home-light.png';
+  assert((await preview.locator('img:visible').getAttribute('src')).endsWith('/' + filename));
+  await page.locator('astro-island:not([ssr]) .gallery-preview:visible').click();
+  await checkFit(filename);
+  console.log('Gallery theme, fit, actual size and navigation OK');
   assert.deepEqual(errors, []);
   console.log('Conflict handling, disabled chat, erasure, empty portfolio, restore and logout OK');
 } finally {

@@ -1,6 +1,7 @@
 import type { APIContext } from 'astro';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { previewPath, previewSources } from '@/components/projects/previews';
+import { previewPath, previewSources, shotVariants } from '@/components/projects/previews';
 import { settingsScope } from '@/lib/admin/scope';
 import { defaultSettings, getSettings } from '@/lib/admin/settings';
 import { getKV } from '@/lib/admin/kv';
@@ -60,7 +61,8 @@ describe('Public visibility per request', () => {
           // Originals are checked in. Derivatives are deliberately absent on a clean checkout.
           for (const { slug, gallery } of catalog) {
             const visible = expected.includes(slug);
-            for (const { src } of gallery ?? []) {
+            const originals = gallery?.flatMap(({ src, lightSrc }) => lightSrc ? [src, lightSrc] : [src]);
+            for (const src of originals ?? []) {
               const path = src.slice(imagesRoot.length);
               const image = await readImage(path);
               expect(image.status).toBe(visible ? 200 : 404);
@@ -77,6 +79,25 @@ describe('Public visibility per request', () => {
         });
       }),
     );
+  });
+
+  it('pairs matching screenshot sizes only for projects with two themes', async () => {
+    for (const { slug, gallery } of catalog) {
+      for (const shot of gallery ?? []) {
+        const variants = shotVariants(shot.src, shot.lightSrc);
+        if (slug === 'locksonar') expect(variants).toHaveLength(1);
+        if (slug === 'kadvora-portfolio' || slug === 'kadvora-project-manager') {
+          expect(variants.map((item) => item.theme)).toEqual(['dark', 'light']);
+          expect(shot.src).not.toBe(shot.lightSrc);
+        }
+        for (const { src } of variants) {
+          expect(src.startsWith(imagesRoot + slug + '/')).toBe(true);
+          const image = await readImage(src.slice(imagesRoot.length));
+          const { width, height } = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
+          expect([width, height]).toEqual([shot.width, shot.height]);
+        }
+      }
+    }
   });
 
   it('respects the source width, URL prefix and original filename when preparing previews', () => {
