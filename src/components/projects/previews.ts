@@ -1,6 +1,13 @@
 // Shared by the build step and the public gallery. Keep original URLs for zoom.
 export const previewWidths = [240, 480, 720, 960, 1440] as const;
 
+// A single source works in both themes. Paired screenshots share dimensions and alt text.
+export function shotVariants(src: string, lightSrc?: string) {
+  return lightSrc
+    ? [{ src, theme: 'dark' }, { src: lightSrc, theme: 'light' }]
+    : [{ src, theme: undefined }];
+}
+
 export function previewPath(source: string, width: number, format: 'webp' | 'avif') {
   return source.replace(/\.[^.]+$/, `-preview-${width}.${format}`);
 }

@@ -99,7 +99,7 @@ html:has(.image-viewer[open]) { overflow: hidden; }
   overscroll-behavior: contain;
   user-select: none;
   outline-offset: -3px;
-  background: var(--kadvora-graphite-deep);
+  background: var(--bg);
 }
 .viewer-image img { margin: auto; max-width: none; flex: none; }
 .viewer-image[data-pan=true] { cursor: grab; }
