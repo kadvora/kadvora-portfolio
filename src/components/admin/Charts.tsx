@@ -70,12 +70,12 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
           <strong className="adm-mono">{activeDay ? activeDay.date : '—'}</strong>
           {activeDay ? (
             <>
-              <span className="adm-muted">·</span>
+              {activeDay.recorded === false && <span className="adm-muted">Sin registros</span>}
               <span>
                 Vistas: <strong className="adm-mono">{formatInt(activeDay.views)}</strong>
               </span>
               <span>
-                Clics: <strong className="adm-mono">{formatInt(activeDay.clicks)}</strong>
+                Acciones: <strong className="adm-mono">{formatInt(activeDay.clicks)}</strong>
               </span>
               <span>
                 Chats: <strong className="adm-mono">{formatInt(activeDay.chats)}</strong>
@@ -93,7 +93,7 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
           </span>
           <span className="adm-legend-item">
             <span className="adm-legend-swatch" style={{ backgroundColor: '#d97706' }} />
-            Clics
+            Acciones
           </span>
           <span className="adm-legend-item">
             <span className="adm-legend-swatch" style={{ backgroundColor: '#4ade80' }} />
@@ -150,7 +150,7 @@ export function ActivityChart({ days }: { days: MetricDay[] }) {
               className={`adm-chart-col${isSelected ? ' adm-chart-col--active' : ''}`}
               tabIndex={0}
               role="button"
-              aria-label={`${day.date}: ${day.views} vistas, ${day.clicks} clics, ${day.chats} chats`}
+              aria-label={`${day.date}: ${day.views} vistas, ${day.clicks} acciones, ${day.chats} chats`}
               onMouseEnter={() => setSelectedIndex(idx)}
               onFocus={() => setSelectedIndex(idx)}
               onClick={() => setSelectedIndex(idx)}
@@ -232,7 +232,7 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
         <Bot size={22} />
         <p className="adm-empty-title">Sin respuestas del asistente en este periodo</p>
         <p className="adm-empty-desc">
-          El reparto entre respuestas locales, IA, sin resolver, errores y coste diario aparecerá
+          El reparto entre respuestas sin IA, IA, sin resolver, errores y coste diario aparecerá
           aquí.
         </p>
       </div>
@@ -261,9 +261,9 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
           <strong className="adm-mono">{activeDay ? activeDay.date : '—'}</strong>
           {activeDay ? (
             <>
-              <span className="adm-muted">·</span>
+              {activeDay.recorded === false && <span className="adm-muted">Sin registros</span>}
               <span>
-                Solo local: <strong className="adm-mono">{formatInt(activeDay.local)}</strong>
+                Sin IA: <strong className="adm-mono">{formatInt(activeDay.local)}</strong>
               </span>
               <span>
                 Intentos IA: <strong className="adm-mono">{formatInt(activeDay.ai)}</strong>
@@ -290,7 +290,7 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
         <div className="adm-chart-legend" aria-hidden="true">
           <span className="adm-legend-item">
             <span className="adm-legend-swatch" style={{ backgroundColor: '#4ade80' }} />
-            Solo local
+            Sin IA
           </span>
           <span className="adm-legend-item">
             <span className="adm-legend-swatch" style={{ backgroundColor: '#d97706' }} />
@@ -349,7 +349,7 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
               className={`adm-chart-col${isSelected ? ' adm-chart-col--active' : ''}`}
               tabIndex={0}
               role="button"
-              aria-label={`${day.date}: ${day.local} locales, ${day.ai} intentos IA, ${day.unknown} sin resolver, ${day.errors} incidencias, estimación ${formatUsd(day.cost)}`}
+              aria-label={`${day.date}: ${day.local} sin IA, ${day.ai} intentos IA, ${day.unknown} sin resolver, ${day.errors} incidencias, estimación ${formatUsd(day.cost)}`}
               onMouseEnter={() => setSelectedIndex(idx)}
               onFocus={() => setSelectedIndex(idx)}
               onClick={() => setSelectedIndex(idx)}
@@ -410,15 +410,17 @@ export function BreakdownCard({
   record: Record<string, number>;
   monoLabels?: boolean;
 }) {
-  const entries = useMemo(
+  const ordered = useMemo(
     () =>
       Object.entries(record)
         .filter(([, count]) => Number.isFinite(count) && count > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 8),
+        .sort((a, b) => b[1] - a[1]),
     [record],
   );
-  const max = entries.length > 0 ? entries[0][1] : 1;
+  const entries = ordered.slice(0, 8);
+  if (ordered.length > 8)
+    entries.push(['Resto', ordered.slice(8).reduce((sum, [, n]) => sum + n, 0)]);
+  const max = Math.max(1, ...entries.map(([, n]) => n));
 
   return (
     <section className="adm-panel">
@@ -432,8 +434,8 @@ export function BreakdownCard({
           </p>
         ) : (
           <div className="adm-breakdown">
-            {entries.map(([key, value]) => (
-              <div key={key} className="adm-breakdown-row">
+            {entries.map(([key, value], i) => (
+              <div key={i} className="adm-breakdown-row">
                 <div className="adm-breakdown-head">
                   <span
                     className={`adm-breakdown-label${monoLabels ? ' adm-mono' : ''}`}

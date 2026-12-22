@@ -14,6 +14,17 @@ function smtpReady() {
   );
 }
 export { smtpReady };
+export type MailObservation = { accepted?: number; failed?: number };
+async function observeMail(result: keyof MailObservation) {
+  const at = Date.now();
+  await getKV()
+    .update<MailObservation>(
+      'maintenance:mail',
+      (old) => ({ ...old, [result]: at }),
+      at + 90 * 86_400_000,
+    )
+    .catch(() => console.warn('Mail observation unavailable'));
+}
 async function runMaintenance() {
   const kv = getKV();
   let deleted = 0;
@@ -50,13 +61,19 @@ async function runMaintenance() {
       expiresAt,
     );
     if (claim.owner !== owner) continue;
-    await transport.sendMail({
-      from: process.env.ALERT_FROM,
-      to: process.env.ALERT_TO,
-      subject: 'Kadvora · Presupuesto de IA al ' + level + ' %',
-      text: budgetMessage(level, spent, budget),
-    });
+    try {
+      await transport.sendMail({
+        from: process.env.ALERT_FROM,
+        to: process.env.ALERT_TO,
+        subject: 'Kadvora · Presupuesto de IA al ' + level + ' %',
+        text: budgetMessage(level, spent, budget),
+      });
+    } catch (error) {
+      await observeMail('failed');
+      throw error;
+    }
     await kv.set(key, { owner, until: expiresAt }, expiresAt);
+    await observeMail('accepted');
     sent++;
   }
   return { deleted, sent };

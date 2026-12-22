@@ -11,7 +11,13 @@ import { catalog } from '@/lib/content/loader';
 import { Conflict, getSettings, saveSettings, history } from '@/lib/admin/settings';
 import { getKV } from '@/lib/admin/kv';
 import { getMetrics } from '@/lib/admin/metrics';
-import { thresholds, budgetMessage, smtpReady, type Maintenance } from '@/lib/admin/alerts';
+import {
+  thresholds,
+  budgetMessage,
+  smtpReady,
+  type Maintenance,
+  type MailObservation,
+} from '@/lib/admin/alerts';
 import { chatAdmin, budgetState, withinCycleLimit } from '@/lib/chat/store';
 import { ChatIssue } from '@/lib/chat/moderation';
 import { configuredModel, liveProvider } from '@/lib/chat/router';
@@ -74,15 +80,17 @@ export async function pageOf<T extends { id: string; expiresAt: number }>(
   return { items, cursor: rows.length > 100 && last ? last.value.expiresAt + ':' + last.key : '' };
 }
 async function dashboard() {
-  const [settings, chat, changes, events, blocks, conversations, maintenance] = await Promise.all([
-    getSettings(),
-    budgetState(),
-    history(),
-    getKV().list<Event>('audit:', 100),
-    pageOf<Block>('chat:block:'),
-    pageOf<Overview>('chat:index:'),
-    getKV().get<Maintenance>('maintenance:last'),
-  ]);
+  const [settings, chat, changes, events, blocks, conversations, maintenance, mail] =
+    await Promise.all([
+      getSettings(),
+      budgetState(),
+      history(),
+      getKV().list<Event>('audit:', 101),
+      pageOf<Block>('chat:block:'),
+      pageOf<Overview>('chat:index:'),
+      getKV().get<Maintenance>('maintenance:last'),
+      getKV().get<MailObservation>('maintenance:mail'),
+    ]);
   const metrics = await getMetrics(chat.spent);
   const at = Date.now();
   const alerts = thresholds(chat.spent, settings.budget).map((level) =>
@@ -95,6 +103,9 @@ async function dashboard() {
     chat.attempts,
   );
   const live = provider && settings.chat && canReserve;
+  const stale = at - metrics.providerAt >= 86_400_000;
+  const mailAt = Math.max(mail?.accepted ?? 0, mail?.failed ?? 0);
+  const recentMail = mailAt > 0 && at - mailAt < 86_400_000;
   const health = [
     { name: 'Portfolio', status: 'ok', detail: 'Configuración v' + settings.version, at },
     {
@@ -118,21 +129,26 @@ async function dashboard() {
             : 'Clasificación externa',
       status: !live
         ? 'off'
-        : !metrics.providerAt
+        : !metrics.providerAt || stale
           ? 'unknown'
           : metrics.providerFailed
             ? 'degraded'
             : 'ok',
       detail: live
-        ? metrics.providerFailed
-          ? 'Último intento con incidencia. Consulta el detalle en Asistente IA.'
-          : metrics.model
+        ? !metrics.providerAt
+          ? 'Sin intentos observados en 30 días'
+          : stale
+            ? 'Sin comprobación reciente. Último intento ' +
+              (metrics.providerFailed ? 'con incidencia' : 'sin incidencias')
+            : metrics.providerFailed
+              ? 'Último intento con incidencia. Consulta el detalle en Asistente IA.'
+              : metrics.model
         : !provider
           ? 'Modo local'
           : !settings.chat
             ? 'Asistente desactivado'
             : 'Sin margen para otra reserva',
-      at: live && metrics.providerAt ? metrics.providerAt : at,
+      at: live ? metrics.providerAt : at,
     },
     {
       name: 'Limpieza y avisos',
@@ -151,18 +167,34 @@ async function dashboard() {
               ' registros caducados eliminados · ' +
               maintenance.sent +
               ' avisos enviados',
-      at: maintenance?.at ?? at,
+      at: maintenance?.at ?? 0,
     },
     {
       name: 'Correo',
-      status: smtpReady() ? 'unknown' : 'off',
-      detail: smtpReady() ? 'SMTP configurado' : 'Avisos solo en el panel',
-      at,
+      status: !smtpReady()
+        ? 'off'
+        : !recentMail
+          ? 'Configurado'
+          : mailAt === mail?.failed
+            ? 'degraded'
+            : 'Aceptado',
+      detail: !smtpReady()
+        ? 'Avisos solo en el panel'
+        : !mailAt
+          ? 'Sin envíos registrados'
+          : (recentMail ? '' : 'Sin comprobación reciente. ') +
+            (mailAt === mail?.failed
+              ? 'Falló el último envío'
+              : 'El servidor de correo aceptó el último envío'),
+      at: smtpReady() ? mailAt : 0,
     },
   ];
-  const entries = [...changes, ...events.map((e) => e.value)].sort((a, b) => b.at - a.at);
+  const entries = [...changes, ...events.slice(0, 100).map((e) => e.value)].sort(
+    (a, b) => b.at - a.at,
+  );
   return Response.json({
     authenticated: true,
+    snapshotAt: at,
     settings,
     projects: catalog.map(({ title, slug, stage, summary }) => ({
       slug,
@@ -175,6 +207,7 @@ async function dashboard() {
     health,
     alerts,
     audit: entries,
+    auditPartial: events.length > 100 || settings.version > changes.length,
     blocks: blocks.items,
     conversations: conversations.items,
     cursors: { blocks: blocks.cursor, conversations: conversations.cursor },

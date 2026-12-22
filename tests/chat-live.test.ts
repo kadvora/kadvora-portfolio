@@ -14,7 +14,10 @@ import { isSensitive, redactPersonalData, isAllowedHref } from '@/lib/chat/contr
 import { randomUUID } from 'node:crypto';
 import { recordTurn } from '@/lib/admin/metrics';
 
-vi.mock('@/lib/admin/metrics', () => ({ recordTurn: vi.fn(async () => {}) }));
+vi.mock('@/lib/admin/metrics', () => ({
+  recordRejection: vi.fn(async () => {}),
+  recordTurn: vi.fn(async () => {}),
+}));
 import { catalogGroups, catalogPath, PAGE_SIZE } from '@/lib/content/catalog';
 import { getProjects } from '@/lib/content/loader';
 import { POST, GET } from '@/pages/api/chat';
@@ -589,6 +592,9 @@ describe('Changes during a question', () => {
       locals: { clientIp: '192.0.2.63', settings },
     } as APIContext);
     expect(result.status).toBe(200);
+    expect(recordTurn).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ai: false, limit: 'budget', outcome: 'local' }),
+    );
     expect(network).not.toHaveBeenCalled();
   });
 

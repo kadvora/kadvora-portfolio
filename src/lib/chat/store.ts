@@ -24,6 +24,13 @@ export function withinCycleLimit(budget: number, committedMicros: number, attemp
   );
 }
 
+export type AiLimit = 'quota' | 'budget';
+class ReservationDenied extends Error {
+  constructor(readonly reason: AiLimit) {
+    super(reason);
+  }
+}
+
 type Budget = {
   minute: ReturnType<typeof advance>;
   day: ReturnType<typeof advance>;
@@ -63,8 +70,11 @@ export class ChatStore {
   }
 
   // Reserve before dispatch across all replicas. Missing usage keeps the hold.
-  async reserveAi(budget: number, now = Date.now()) {
-    if (!Number.isFinite(budget) || budget * MICRO_USD < HOLD) return;
+  async reserveAi(budget: number, now = Date.now(), denied?: (reason: AiLimit) => void) {
+    if (!Number.isFinite(budget) || budget * MICRO_USD < HOLD) {
+      denied?.('budget');
+      return;
+    }
     let reservation: Budget;
     try {
       reservation = await this.kv.update<Budget>(
@@ -75,12 +85,10 @@ export class ChatStore {
           const month = advance(old?.month, now, 30 * DAY);
           const current = old && old.month.until > now ? old : undefined;
           const previous = current?.spent ?? 0;
-          if (
-            minute.hits > 16 ||
-            day.hits > 150 ||
-            !withinCycleLimit(budget, previous, current?.month.hits ?? 0)
-          )
-            throw new ChatIssue('RATE_LIMITED');
+          if (minute.hits > 16 || day.hits > 150 || month.hits > AI_PERIOD_LIMIT)
+            throw new ReservationDenied('quota');
+          if (!withinCycleLimit(budget, previous, current?.month.hits ?? 0))
+            throw new ReservationDenied('budget');
           return {
             minute,
             day,
@@ -93,7 +101,10 @@ export class ChatStore {
         expiry,
       );
     } catch (error) {
-      if (error instanceof ChatIssue && error.code === 'RATE_LIMITED') return;
+      if (error instanceof ReservationDenied) {
+        denied?.(error.reason);
+        return;
+      }
       throw error;
     }
     let settled = false;

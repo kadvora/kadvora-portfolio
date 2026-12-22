@@ -174,6 +174,34 @@ try {
     route.request().url().startsWith(url) ? route.continue() : route.abort(),
   );
   await visitor.goto(url + '/es/');
+  const actions = [];
+  visitor.on('request', (r) => {
+    if (r.url() === url + '/api/click') actions.push(r.postData());
+  });
+  const clipboard = (ok) => visitor.evaluate((success) => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { if (!success) throw new Error('test'); } },
+    });
+  }, ok);
+  const copy = visitor.locator('[data-copy-email]');
+  await clipboard(false);
+  await copy.click();
+  await visitor.locator('[data-copy-status]:not(:empty)').waitFor();
+  await clipboard(true);
+  const copied = visitor.waitForResponse((r) => r.url() === url + '/api/click');
+  await copy.click();
+  assert.equal((await copied).status(), 204);
+  assert.deepEqual(actions, ['es:contact:copy']);
+  assert.equal((await state()).metrics.days.at(-1).detail.actions['profile:copy'], 1);
+  await clipboard(false);
+  await copy.click();
+  await visitor.locator('[data-copy-status]:not(:empty)').waitFor();
+  assert.equal(await copy.locator('[data-copy-text]').textContent(), await copy.getAttribute('data-label-default'));
+  const talk = visitor.waitForResponse((r) => r.url() === url + '/api/click');
+  await visitor.locator('.hero a[href="#contact"]').click();
+  assert.equal((await talk).status(), 204);
+  assert.deepEqual(actions, ['es:contact:copy', 'es:hero:talk']);
   const job = visitor.locator('.career [data-experience-toggle]').first();
   const summary = visitor.locator('.career .description').first();
   await job.waitFor();

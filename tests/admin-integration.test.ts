@@ -67,6 +67,7 @@ it('sends each budget threshold at most once per billing period and clears expir
   const first = await Promise.all([maintain(), maintain()]);
   expect(first.reduce((total, row) => total + row.deleted, 0)).toBe(1);
   expect(send).toHaveBeenCalledTimes(2);
+  expect(await kv.get('maintenance:mail')).toMatchObject({ accepted: expect.any(Number) });
   await kv.set('chat:budget', { spent: 1000000, month: { until: end } }, end);
   await maintain();
   expect(send).toHaveBeenCalledTimes(3);

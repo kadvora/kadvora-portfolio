@@ -69,6 +69,7 @@ function metadata(row: Conversation) {
     ref,
     count: messages.length,
     topic: messages.at(-1)!.topic,
+    topics: [...new Set(messages.map((turn) => turn.topic))],
     unknown: messages.some((turn) => turn.unknown),
   };
 }

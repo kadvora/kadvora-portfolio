@@ -101,6 +101,8 @@ describe('assistant usage and incidents', () => {
       localFallbacks: 2,
     });
     expect(day.incidents?.timeout?.count).toBe(1);
+    expect(day.detail).toMatchObject({ settled: 2, aiSamples: 1 });
+    expect(day.detail?.settledCost).toBeCloseTo(0.000205, 9);
     expect(day.cost).toBeCloseTo(0.000205, 9);
     expect(budget).toMatchObject({ reserved: 0.004, accounted: 0.000205, spent: 0.004205 });
     expect(JSON.stringify(metrics)).not.toMatch(
@@ -123,6 +125,7 @@ describe('assistant usage and incidents', () => {
     expect(budget).toMatchObject({ pending: 2, reserved: 0.008, accounted: 0 });
     expect(day).toMatchObject({ externalAnswers: 2, errors: 2, localFallbacks: 0 });
     expect(day.incidents?.missing_usage?.count).toBe(2);
+    expect(day.detail).toMatchObject({ settled: 0, settledCost: 0, aiSamples: 0 });
   });
 
   it('records a billed response even if classification cannot be used', async () => {

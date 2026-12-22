@@ -81,7 +81,13 @@ import {
 import { KadvoraMark, AccessibleDialog } from './Dialog';
 import { ActivityChart, AssistantChart, BreakdownCard, HealthList } from './Charts';
 import { AssistantUsage, IncidentDetails } from './AssistantUsage';
+import { ContactInterest, ProjectInterest, interest, WeeklyComparison } from './Interest';
 import './admin.css';
+
+const needsAttention = (item: ConversationItem) =>
+  !item.reviewed && (item.reported || item.unknown);
+const normalizeSearch = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+type ReviewFilter = 'all' | 'attention' | 'pending' | 'reported' | 'unknown' | 'reviewed';
 
 export default function Admin() {
   // Core auth & server state
@@ -117,9 +123,7 @@ export default function Admin() {
   const [convExactDate, setConvExactDate] = useState('');
   const [convLocale, setConvLocale] = useState('all');
   const [convTopic, setConvTopic] = useState('all');
-  const [convFilter, setConvFilter] = useState<
-    'all' | 'pending' | 'reported' | 'unknown' | 'reviewed'
-  >('all');
+  const [convFilter, setConvFilter] = useState<ReviewFilter>('all');
 
   // Filters: Security (Blocks & Audit)
   const [blockFilter, setBlockFilter] = useState<'all' | 'active' | 'appealed' | 'inactive'>('all');
@@ -421,117 +425,104 @@ export default function Admin() {
 
   const windowDays = useMemo(() => sortedDays.slice(-rangeDays), [sortedDays, rangeDays]);
 
-  function topicTitle(key: string) {
-    const labels: Record<string, string> = {
-      identity: 'Sobre Alberto',
-      experience: 'Experiencia',
-      languages: 'Idiomas',
-      education: 'Formación',
-      stack: 'Tecnologías',
-      automation: 'Automatización',
-      projects: 'Proyectos',
-      contact: 'Contacto y disponibilidad',
-      rates: 'Condiciones de contratación',
-      workflow: 'Proceso de desarrollo',
-      incidents: 'Incidencias',
-      liveMedia: 'Eventos en directo',
-      unknown: 'Sin resolver',
-      general: 'Consulta general',
-      scope: 'Fuera de tema',
-      policy: 'Normas del asistente',
-      unrelated: 'Fuera de tema',
-      greeting: 'Saludos',
-      site: 'Navegación',
-      portfolio: 'Portfolio',
-      error: 'Error',
-      other: 'Otros',
-      review: 'Informe voluntario',
-      'bio.career': 'Trayectoria',
-      'bio.cloud': 'Cloud',
-      'bio.lab': 'Infraestructura personal',
-      'bio.containers': 'Contenedores',
-      'bio.automationDesign': 'Diseño de automatizaciones',
-      'bio.aiApps': 'Aplicaciones de IA',
-      'bio.agents': 'Agentes de IA',
-      'bio.magento': 'Magento',
-      'bio.data': 'Bases de datos',
-      'bio.delivery': 'Pruebas y despliegues',
-      'bio.diagnostics': 'Diagnóstico',
-      'bio.integrations': 'Integraciones',
-      'bio.coding': 'Desarrollo',
-    };
-    return (
-      labels[key] ??
-      data?.metrics.exampleLabels?.[key] ??
-      data?.projects.find((p) => p.slug === key.split('.')[0])?.title ??
-      'Otros'
-    );
-  }
+  const stats = useMemo(() => interest(windowDays), [windowDays]);
+  const topicTitle = useCallback(
+    (key: string) => {
+      const labels: Record<string, string> = {
+        identity: 'Sobre Alberto',
+        experience: 'Experiencia',
+        languages: 'Idiomas',
+        education: 'Formación',
+        stack: 'Tecnologías',
+        automation: 'Automatización',
+        projects: 'Proyectos',
+        contact: 'Contacto y disponibilidad',
+        rates: 'Condiciones de contratación',
+        workflow: 'Proceso de desarrollo',
+        incidents: 'Incidencias',
+        liveMedia: 'Eventos en directo',
+        unknown: 'Sin resolver',
+        general: 'Consulta general',
+        scope: 'Fuera de tema',
+        policy: 'Normas del asistente',
+        unrelated: 'Fuera de tema',
+        greeting: 'Saludos',
+        site: 'Navegación',
+        portfolio: 'Portfolio',
+        error: 'Error',
+        other: 'Otros',
+        review: 'Informe voluntario',
+        'bio.career': 'Trayectoria',
+        'bio.cloud': 'Cloud',
+        'bio.lab': 'Infraestructura personal',
+        'bio.containers': 'Contenedores',
+        'bio.automationDesign': 'Diseño de automatizaciones',
+        'bio.aiApps': 'Aplicaciones de IA',
+        'bio.agents': 'Agentes de IA',
+        'bio.magento': 'Magento',
+        'bio.data': 'Bases de datos',
+        'bio.delivery': 'Pruebas y despliegues',
+        'bio.diagnostics': 'Diagnóstico',
+        'bio.integrations': 'Integraciones',
+        'bio.coding': 'Desarrollo',
+      };
+      return (
+        labels[key] ??
+        data?.metrics.exampleLabels?.[key] ??
+        data?.projects.find((p) => p.slug === key.split('.')[0])?.title ??
+        'Otros'
+      );
+    },
+    [data],
+  );
   function breakdown(key: 'topics' | 'links' | 'routes') {
     const counts: Record<string, number> = {};
     for (const day of windowDays)
       for (const [k, v] of Object.entries(day[key] ?? {})) {
+        if (key === 'topics' && k === 'error') continue;
         const label = key === 'topics' ? topicTitle(k) : metricLabel(key, k, data?.projects ?? []);
         counts[label] = (counts[label] ?? 0) + v;
       }
     return counts;
   }
-  const windowTotals = useMemo(() => {
-    let views = 0;
-    let clicks = 0;
-    let chats = 0;
-    let questions = 0;
-    let local = 0;
-    let ai = 0;
-    let unknown = 0;
-    let errors = 0;
-    let cost = 0;
-    let tokens = 0;
-    let latencySum = 0;
-    let latencyWeight = 0;
-
-    for (const d of windowDays) {
-      views += d.views;
-      clicks += d.clicks;
-      chats += d.chats;
-      questions += d.questions;
-      local += d.local;
-      ai += d.ai;
-      unknown += d.unknown;
-      errors += d.errors;
-      cost += d.cost;
-      tokens += d.tokens;
-      if (d.latencyMs > 0) {
-        const w = d.questions;
-        latencySum += d.latencyMs * w;
-        latencyWeight += w;
-      }
-    }
-
-    return {
-      views,
-      clicks,
-      chats,
-      questions,
-      local,
-      ai,
-      unknown,
-      errors,
-      cost,
-      tokens,
-      avgLatencyMs: latencyWeight > 0 ? Math.round(latencySum / latencyWeight) : 0,
+  const [clock, setClock] = useState(0);
+  const nowMs = Math.max(lastSyncedAt, clock);
+  // Expiry is local presentation only. Never poll, renew the session or replace an unsaved draft.
+  useEffect(() => {
+    if (!data) return;
+    const tick = () => setClock(Date.now());
+    const now = Date.now();
+    const next = [...data.blocks, ...data.conversations].reduce(
+      (at, item) => (item.expiresAt > nowMs ? Math.min(at, item.expiresAt) : at),
+      now + 30_000,
+    );
+    const timer = window.setTimeout(tick, Math.max(1, next - now));
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
     };
-  }, [windowDays]);
+  }, [data, nowMs]);
 
-  const pendingReviewsCount = useMemo(() => {
-    if (!data) return 0;
-    return data.conversations.filter((c) => !c.reviewed && (c.reported || c.unknown)).length;
-  }, [data]);
-
-  const activeBlocksCount = useMemo(() => {
-    if (!data) return 0;
-    return data.blocks.filter((b) => b.active).length;
-  }, [data]);
+  const conversations = useMemo(
+    () => (data?.conversations ?? []).filter((c) => c.expiresAt > nowMs),
+    [data, nowMs],
+  );
+  const blocks = useMemo(
+    () => (data?.blocks ?? []).filter((b) => b.expiresAt > nowMs),
+    [data, nowMs],
+  );
+  const pendingReviewsCount = conversations.filter(needsAttention).length;
+  const activeBlocksCount = blocks.filter((b) => b.active).length;
+  function showAttention() {
+    setConvSearch('');
+    setConvLocale('all');
+    setConvTopic('all');
+    setConvWindow('all');
+    setConvExactDate('');
+    setConvFilter('attention');
+    setSection('conversaciones');
+  }
 
   const degradedHealthCount = useMemo(() => {
     if (!data) return 0;
@@ -539,24 +530,24 @@ export default function Admin() {
   }, [data]);
 
   const availableLocales = useMemo(() => {
-    if (!data) return [];
-    return Array.from(new Set(data.conversations.map((c) => c.locale).filter(Boolean))).sort();
-  }, [data]);
+    return Array.from(new Set(conversations.map((c) => c.locale).filter(Boolean))).sort();
+  }, [conversations]);
 
   const availableTopics = useMemo(() => {
-    if (!data) return [];
-    return Array.from(new Set(data.conversations.map((c) => c.topic).filter(Boolean))).sort();
-  }, [data]);
+    return Array.from(
+      new Set(conversations.flatMap((c) => c.topics ?? [c.topic]).filter(Boolean)),
+    ).sort();
+  }, [conversations]);
 
   const filteredConversations = useMemo(() => {
-    if (!data) return [];
-    const referenceNow = lastSyncedAt;
-    const query = convSearch.trim().toLowerCase();
-    return [...data.conversations]
+    const referenceNow = nowMs;
+    const query = normalizeSearch(convSearch.trim());
+    return [...conversations]
       .sort((a, b) => b.at - a.at)
       .filter((item) => {
         if (convLocale !== 'all' && item.locale !== convLocale) return false;
-        if (convTopic !== 'all' && item.topic !== convTopic) return false;
+        if (convTopic !== 'all' && !(item.topics ?? [item.topic]).includes(convTopic)) return false;
+        if (convFilter === 'attention' && !needsAttention(item)) return false;
         if (convFilter === 'pending' && item.reviewed) return false;
         if (convFilter === 'reported' && !item.reported) return false;
         if (convFilter === 'unknown' && !item.unknown) return false;
@@ -568,14 +559,18 @@ export default function Admin() {
         }
         if (convExactDate && formatMadridDateKey(item.at) !== convExactDate) return false;
         if (query) {
-          const hay = `${item.id} ${item.topic} ${item.ref ?? ''} ${item.locale}`.toLowerCase();
+          const topics = (item.topics ?? [item.topic])
+            .map((key) => key + ' ' + topicTitle(key))
+            .join(' ');
+          const hay = normalizeSearch([item.id, topics, item.ref, item.locale].join(' '));
           if (!hay.includes(query)) return false;
         }
         return true;
       });
   }, [
-    data,
-    lastSyncedAt,
+    topicTitle,
+    nowMs,
+    conversations,
     convSearch,
     convWindow,
     convExactDate,
@@ -585,9 +580,8 @@ export default function Admin() {
   ]);
 
   const filteredBlocks = useMemo(() => {
-    if (!data) return [];
     const query = blockSearch.trim().toLowerCase();
-    return [...data.blocks]
+    return [...blocks]
       .sort((a, b) => Number(b.active) - Number(a.active) || b.expiresAt - a.expiresAt)
       .filter((item) => {
         if (blockFilter === 'active' && !item.active) return false;
@@ -599,7 +593,7 @@ export default function Admin() {
         }
         return true;
       });
-  }, [data, blockFilter, blockSearch]);
+  }, [blocks, blockFilter, blockSearch]);
 
   const filteredAudit = useMemo(() => {
     if (!data) return [];
@@ -1154,7 +1148,7 @@ export default function Admin() {
     label: string;
     shortLabel: string;
     icon: ReactNode;
-    badge?: number;
+    badge?: string | number;
     badgeTone?: 'warn' | 'danger';
   }> = [
     {
@@ -1189,7 +1183,9 @@ export default function Admin() {
       label: 'Conversaciones',
       shortLabel: 'Chats',
       icon: <MessageSquare size={17} aria-hidden="true" />,
-      badge: pendingReviewsCount || undefined,
+      badge: data.cursors.conversations
+        ? pendingReviewsCount + '+'
+        : String(pendingReviewsCount || ''),
       badgeTone: 'warn',
     },
     {
@@ -1197,7 +1193,7 @@ export default function Admin() {
       label: 'Seguridad e historial',
       shortLabel: 'Seguridad',
       icon: <ShieldAlert size={17} aria-hidden="true" />,
-      badge: activeBlocksCount || undefined,
+      badge: data.cursors.blocks ? activeBlocksCount + '+' : String(activeBlocksCount || ''),
       badgeTone: 'danger',
     },
   ];
@@ -1205,7 +1201,7 @@ export default function Admin() {
   const sectionHeaderMeta: Record<AdminSection, { title: string; subtitle: string }> = {
     resumen: {
       title: 'Resumen operativo',
-      subtitle: 'Visibilidad, tráfico, consumo del asistente y salud de servicios.',
+      subtitle: 'Actividad del portfolio y asuntos que requieren atención.',
     },
     proyectos: {
       title: 'Proyectos del portfolio',
@@ -1229,7 +1225,9 @@ export default function Admin() {
     },
   };
 
-  const nowMs = lastSyncedAt;
+  const analytics = section !== 'seguridad' && section !== 'conversaciones';
+  const cycle = data.metrics.budget;
+  const partial = !!data.cursors.conversations;
   const safeEmailHref = EMAIL_RE.test(draft.email.trim()) ? `mailto:${draft.email.trim()}` : null;
 
   /* --------------------------------------------------------------------------
@@ -1379,7 +1377,7 @@ export default function Admin() {
               </div>
               <div className="adm-status-row">
                 <span className="adm-muted">Sincronizado</span>
-                <span className="adm-mono">{formatTimeOnly(lastSyncedAt)}</span>
+                <span className="adm-mono">{formatTimeOnly(data.snapshotAt)}</span>
               </div>
             </div>
 
@@ -1412,9 +1410,14 @@ export default function Admin() {
             <div>
               <h1 className="adm-page-heading">{sectionHeaderMeta[section].title}</h1>
               <p className="adm-page-sub">{sectionHeaderMeta[section].subtitle}</p>
+              {analytics && (
+                <p className="adm-page-sub">
+                  Incluye hoy · Madrid · Actualizado el {formatDateTime(data.snapshotAt)}
+                </p>
+              )}
             </div>
             <div className="adm-topbar-actions">
-              {section === 'resumen' ? (
+              {analytics ? (
                 <div className="adm-segmented" role="group" aria-label="Ventana temporal">
                   <button
                     type="button"
@@ -1435,7 +1438,7 @@ export default function Admin() {
                 </div>
               ) : null}
 
-              {section === 'seguridad' && securityTab === 'bloqueos' && data.blocks.length > 0 ? (
+              {section === 'seguridad' && securityTab === 'bloqueos' && blocks.length > 0 ? (
                 <button
                   type="button"
                   className="adm-btn adm-btn--primary adm-btn--sm"
@@ -1449,7 +1452,35 @@ export default function Admin() {
           </div>
 
           <main className="adm-content">
-            {(data.cursors.blocks || data.cursors.conversations) && (
+            {analytics &&
+              !!data.metrics.lossAt &&
+              formatMadridDateKey(data.metrics.lossAt) >= windowDays[0]?.date && (
+                <div className="adm-banner" role="status">
+                  Datos parciales. Esta instancia no pudo registrar toda la actividad. Última
+                  pérdida conocida el {formatDateTime(data.metrics.lossAt)}.
+                </div>
+              )}
+            {analytics &&
+              !!data.metrics.throttledAt &&
+              formatMadridDateKey(data.metrics.throttledAt) >= windowDays[0]?.date && (
+                <p className="adm-panel-desc">
+                  Esta instancia omitió eventos por exceso de actividad. Último descarte el{' '}
+                  {formatDateTime(data.metrics.throttledAt)}.
+                </p>
+              )}
+            {analytics && (stats.missing > 0 || stats.missingQuestions > 0) && (
+              <p className="adm-panel-desc">
+                Desglose parcial de acciones y tiempos.{' '}
+                {stats.missing > 0 && <>{stats.missing} clics sin atribución. </>}
+                {stats.missingQuestions > 0 && (
+                  <>{stats.missingQuestions} preguntas sin desglose. </>
+                )}
+                Los registros anteriores conservan sus totales.
+              </p>
+            )}
+            {(section === 'seguridad'
+              ? data.cursors.blocks
+              : section === 'conversaciones' && data.cursors.conversations) && (
               <p className="adm-muted">
                 Los recuentos de moderación corresponden a los registros cargados. Puedes ampliar
                 cada lista desde su sección.
@@ -1508,92 +1539,94 @@ export default function Admin() {
 
                 {/* KPI Strip */}
                 <section className="adm-kpi-strip" aria-label="Indicadores clave">
-                  <div className="adm-kpi">
-                    <div className="adm-kpi-head">
-                      <span>Visibilidad pública</span>
-                      <FolderKanban size={15} />
-                    </div>
-                    <div className="adm-kpi-value">
+                  <button type="button" className="adm-kpi" onClick={() => setSection('portfolio')}>
+                    <span className="adm-kpi-head">
+                      Acciones de contacto <Globe size={15} />
+                    </span>
+                    <span className="adm-kpi-value">
+                      {stats.since ? formatInt(stats.contact) : '—'}
+                    </span>
+                    <span className="adm-kpi-meta">Correo y LinkedIn</span>
+                  </button>
+                  <button type="button" className="adm-kpi" onClick={() => setSection('proyectos')}>
+                    <span className="adm-kpi-head">
+                      Clics en proyectos <FolderKanban size={15} />
+                    </span>
+                    <span className="adm-kpi-value">
+                      {stats.since ? formatInt(stats.projects) : '—'}
+                    </span>
+                    <span className="adm-kpi-meta">
                       {data.projects.filter((p) => !data.settings.hidden.includes(p.slug)).length}{' '}
-                      <span className="adm-muted" style={{ fontSize: '0.95rem', fontWeight: 500 }}>
-                        / {data.projects.length}
-                      </span>
-                    </div>
-                    <div className="adm-kpi-meta">
-                      <span>
-                        {data.projects.filter((p) => p.stage === 'published').length} publicados en
-                        Git
-                      </span>
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn--ghost adm-btn--sm"
-                        onClick={() => setSection('proyectos')}
-                        style={{ padding: '0 0.35rem', minHeight: '1.5rem' }}
-                      >
-                        Gestionar
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="adm-kpi">
-                    <div className="adm-kpi-head">
-                      <span>Coste estimado de IA ({rangeDays} d)</span>
-                      <Bot size={15} />
-                    </div>
-                    <div className="adm-kpi-value adm-mono">{formatUsd(windowTotals.cost)}</div>
-                    <div className="adm-kpi-meta">
-                      <span>
-                        {formatInt(windowTotals.ai)} intentos · {formatInt(windowTotals.tokens)}{' '}
-                        tokens
-                      </span>
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn--ghost adm-btn--sm"
-                        onClick={() => {
-                          setSection('asistente');
-                          requestAnimationFrame(() => {
-                            const cycle = document.getElementById('adm-cycle');
-                            cycle?.focus({ preventScroll: true });
-                            cycle?.scrollIntoView({ block: 'center' });
-                          });
-                        }}
-                      >
-                        Ver presupuesto
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="adm-kpi">
-                    <div className="adm-kpi-head">
-                      <span>Actividad ({rangeDays} d)</span>
-                      <Activity size={15} />
-                    </div>
-                    <div className="adm-kpi-value">{formatInt(windowTotals.views)}</div>
-                    <div className="adm-kpi-meta">
-                      <span>{formatInt(windowTotals.clicks)} clics</span>
-                      <span>{formatInt(windowTotals.questions)} preguntas</span>
-                    </div>
-                  </div>
-
-                  <div className="adm-kpi">
-                    <div className="adm-kpi-head">
-                      <span>Moderación y bloqueos</span>
-                      <ShieldAlert size={15} />
-                    </div>
-                    <div className="adm-kpi-value">{formatInt(pendingReviewsCount)}</div>
-                    <div className="adm-kpi-meta">
-                      <span>revisiones pendientes</span>
-                      <span
-                        className={`adm-pill ${
-                          activeBlocksCount > 0 ? 'adm-pill--danger' : 'adm-pill--ok'
-                        }`}
-                      >
-                        {activeBlocksCount}{' '}
-                        {activeBlocksCount === 1 ? 'bloqueo activo' : 'bloqueos activos'}
-                      </span>
-                    </div>
-                  </div>
+                      de {data.projects.length} visibles ahora
+                    </span>
+                  </button>
+                  <button type="button" className="adm-kpi" onClick={() => setSection('asistente')}>
+                    <span className="adm-kpi-head">
+                      Sin resolver <Bot size={15} />
+                    </span>
+                    <span className="adm-kpi-value">
+                      {stats.unknown} de {stats.questions}
+                    </span>
+                    <span className="adm-kpi-meta">
+                      {stats.errors} {stats.errors === 1 ? 'incidencia' : 'incidencias'} ·{' '}
+                      {formatUsd(stats.cost)} estimados
+                    </span>
+                  </button>
+                  <button type="button" className="adm-kpi" onClick={showAttention}>
+                    <span className="adm-kpi-head">
+                      Requieren atención <ShieldAlert size={15} />
+                    </span>
+                    <span className="adm-kpi-value">
+                      {formatInt(pendingReviewsCount)}
+                      {partial && '+'}
+                    </span>
+                    <span className="adm-kpi-meta">
+                      {partial ? 'Archivo parcial' : 'Reportadas o sin resolver'}
+                    </span>
+                  </button>
                 </section>
+                <div className="adm-row adm-operations">
+                  <button
+                    type="button"
+                    className="adm-btn adm-btn--ghost adm-btn--sm"
+                    onClick={() => {
+                      setSection('asistente');
+                      requestAnimationFrame(() => document.getElementById('adm-cycle')?.focus());
+                    }}
+                  >
+                    Comprometido · {formatUsd(data.metrics.spent)} de{' '}
+                    {formatUsd(data.settings.budget)}
+                    {!!cycle?.pending && (
+                      <span className="adm-pill adm-pill--amber">
+                        {cycle.pending}{' '}
+                        {cycle.pending === 1 ? 'reserva pendiente' : 'reservas pendientes'}
+                      </span>
+                    )}
+                    {data.metrics.provider &&
+                      data.settings.chat &&
+                      data.metrics.canReserve === false && (
+                        <span className="adm-pill adm-pill--danger">
+                          Sin margen para otra llamada
+                        </span>
+                      )}
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-btn adm-btn--ghost adm-btn--sm"
+                    onClick={() => {
+                      setBlockSearch('');
+                      setBlockFilter('active');
+                      setSection('seguridad');
+                      setSecurityTab('bloqueos');
+                    }}
+                  >
+                    {activeBlocksCount}
+                    {data.cursors.blocks && '+'}{' '}
+                    {activeBlocksCount === 1 && !data.cursors.blocks
+                      ? 'bloqueo activo'
+                      : 'bloqueos activos'}
+                  </button>
+                </div>
 
                 {/* Charts Grid */}
                 <div className="adm-grid-2">
@@ -1605,9 +1638,10 @@ export default function Admin() {
                           Actividad del portfolio ({rangeDays} días)
                         </h2>
                         <p className="adm-panel-desc">
-                          {formatInt(windowTotals.views)} vistas · {formatInt(windowTotals.clicks)}{' '}
-                          clics · {formatInt(windowTotals.chats)} inicios de chat. No equivalen a
-                          visitantes únicos.
+                          {formatInt(stats.views)} vistas · {formatInt(stats.clicks)} acciones ·{' '}
+                          {formatInt(stats.chats)} inicios de chat. De las vistas, {stats.visits}{' '}
+                          corresponden a contenido y {stats.legal} a páginas legales. Se cuentan
+                          eventos, no personas.
                         </p>
                       </div>
                     </div>
@@ -1624,16 +1658,15 @@ export default function Admin() {
                           Preguntas al asistente ({rangeDays} días)
                         </h2>
                         <p className="adm-panel-desc">
-                          {formatInt(windowTotals.questions)} preguntas ·{' '}
-                          {formatInt(windowTotals.ai)} intentos de IA ·{' '}
-                          {formatInt(windowTotals.tokens)} tokens ·{' '}
-                          {windowTotals.avgLatencyMs > 0
-                            ? `${formatInt(windowTotals.avgLatencyMs)} ms media`
+                          {formatInt(stats.questions)} preguntas · {formatInt(stats.ai)} intentos de
+                          IA · {formatInt(stats.tokens)} tokens ·{' '}
+                          {stats.questions > 0
+                            ? `${formatInt(stats.avgLatencyMs)} ms media`
                             : 'sin latencia'}
                         </p>
                       </div>
                       <span className="adm-pill adm-pill--amber">
-                        {formatInt(windowTotals.unknown)} sin resolver
+                        {formatInt(stats.unknown)} sin resolver
                       </span>
                     </div>
                     <div className="adm-panel-body">
@@ -1643,6 +1676,9 @@ export default function Admin() {
                   </section>
                 </div>
 
+                <div className="adm-usage">
+                  <WeeklyComparison days={sortedDays} />
+                </div>
                 {/* Breakdowns */}
                 <div className="adm-grid-3">
                   <BreakdownCard
@@ -1656,7 +1692,7 @@ export default function Admin() {
                     record={breakdown('routes')}
                   />
                   <BreakdownCard
-                    title="Clics por tipo de enlace"
+                    title="Acciones por tipo"
                     emptyText="Todavía no hay clics registrados."
                     record={breakdown('links')}
                   />
@@ -1769,6 +1805,7 @@ export default function Admin() {
                                     {isVisible ? 'Visible' : 'Oculto'}
                                   </span>
                                 </div>
+                                <ProjectInterest stats={stats} slug={project.slug} />
                                 <details className="adm-project-preview">
                                   <summary>Vista previa</summary>
                                   {(['es', 'en'] as const).map((lang) => (
@@ -1858,6 +1895,7 @@ export default function Admin() {
             {section === 'portfolio' ? (
               <div className="adm-grid-asymmetric">
                 <div className="adm-stack">
+                  <ContactInterest stats={stats} />
                   <section className="adm-panel">
                     <div className="adm-panel-head">
                       <div>
@@ -2299,7 +2337,10 @@ export default function Admin() {
                     </div>
                   </section>
 
-                  <AssistantUsage metrics={data.metrics} budget={data.settings.budget} />
+                  <AssistantUsage
+                    metrics={{ ...data.metrics, days: windowDays }}
+                    budget={data.settings.budget}
+                  />
                 </div>
               </div>
             ) : null}
@@ -2314,11 +2355,13 @@ export default function Admin() {
                     <h2 className="adm-panel-title">
                       <MessageSquare size={16} />
                       Archivo de conversaciones ({filteredConversations.length} /{' '}
-                      {data.conversations.length})
+                      {conversations.length})
                     </h2>
                     <p className="adm-panel-desc">
-                      Las transcripciones se muestran siempre como texto plano. Marca como revisadas
-                      las consultas reportadas o sin respuesta tras evaluar mejoras en Git.
+                      Solo se incluyen conversaciones conservadas para revisión. Requieren atención
+                      las reportadas o sin resolver que siguen sin revisar.
+                      {data.cursors.conversations &&
+                        ' Recuento parcial. Carga más registros para ampliar la búsqueda.'}
                     </p>
                   </div>
                 </div>
@@ -2356,14 +2399,11 @@ export default function Admin() {
                       id="adm-conv-status"
                       className="adm-select"
                       value={convFilter}
-                      onChange={(e) =>
-                        setConvFilter(
-                          e.target.value as 'all' | 'pending' | 'reported' | 'unknown' | 'reviewed',
-                        )
-                      }
+                      onChange={(e) => setConvFilter(e.target.value as ReviewFilter)}
                     >
                       <option value="all">Todas</option>
-                      <option value="pending">Pendientes de revisión</option>
+                      <option value="attention">Requieren atención</option>
+                      <option value="pending">Sin revisar</option>
                       <option value="reported">Reportadas</option>
                       <option value="unknown">Sin respuesta</option>
                       <option value="reviewed">Revisadas</option>
@@ -2391,7 +2431,7 @@ export default function Admin() {
 
                   <div className="adm-field">
                     <label className="adm-field-label" htmlFor="adm-conv-topic">
-                      <span>Tema</span>
+                      <span>Tema consultado</span>
                     </label>
                     <select
                       id="adm-conv-topic"
@@ -2445,12 +2485,12 @@ export default function Admin() {
                   <div className="adm-empty">
                     <MessageSquare size={22} />
                     <p className="adm-empty-title">
-                      {data.conversations.length === 0
+                      {conversations.length === 0
                         ? 'No hay conversaciones almacenadas'
                         : 'Ninguna conversación coincide con los filtros'}
                     </p>
                     <p className="adm-empty-desc">
-                      {data.conversations.length === 0
+                      {conversations.length === 0
                         ? 'Cuando existan sesiones reportadas o conservadas para revisión aparecerán aquí.'
                         : 'Ajusta el periodo, idioma, estado o término de búsqueda.'}
                     </p>
@@ -2463,7 +2503,7 @@ export default function Admin() {
                           <th>Fecha / Caducidad</th>
                           <th>Identificador y ref</th>
                           <th>Idioma</th>
-                          <th>Tema</th>
+                          <th>Último tema</th>
                           <th>Turnos</th>
                           <th>Señales</th>
                           <th style={{ textAlign: 'right' }}>Acciones</th>
@@ -2520,7 +2560,7 @@ export default function Admin() {
                                 {conv.reviewed ? (
                                   <span className="adm-pill adm-pill--ok">Revisada</span>
                                 ) : (
-                                  <span className="adm-pill">Pendiente</span>
+                                  <span className="adm-pill">Sin revisar</span>
                                 )}
                               </div>
                             </td>
@@ -2599,7 +2639,8 @@ export default function Admin() {
                       aria-selected={securityTab === 'bloqueos'}
                       onClick={() => setSecurityTab('bloqueos')}
                     >
-                      Bloqueos y avisos ({data.blocks.length})
+                      Bloqueos y avisos ({blocks.length}
+                      {data.cursors.blocks && '+'})
                     </button>
                     <button
                       type="button"
@@ -2608,7 +2649,8 @@ export default function Admin() {
                       aria-selected={securityTab === 'historial'}
                       onClick={() => setSecurityTab('historial')}
                     >
-                      Historial y auditoría ({data.audit.length})
+                      Historial y auditoría ({data.audit.length}
+                      {data.auditPartial && '+'})
                     </button>
                     <button
                       type="button"
@@ -2678,7 +2720,7 @@ export default function Admin() {
                       <div className="adm-empty">
                         <ShieldCheck size={22} />
                         <p className="adm-empty-title">
-                          {data.blocks.length === 0
+                          {blocks.length === 0
                             ? 'Sin bloqueos ni avisos registrados'
                             : 'Ningún registro coincide con el filtro actual'}
                         </p>
@@ -2798,6 +2840,8 @@ export default function Admin() {
                         <p className="adm-panel-desc">
                           Cada operación administrativa registra autor, fecha y detalle permitido
                           sin credenciales ni transcripciones. Restaurar crea una nueva versión.
+                          {data.auditPartial &&
+                            ' Historial parcial. Se muestran hasta 100 eventos y 40 versiones recientes.'}
                         </p>
                       </div>
                     </div>
@@ -3108,7 +3152,7 @@ export default function Admin() {
                 required
               >
                 <option value="">Selecciona un aviso o bloqueo</option>
-                {data.blocks.map((b) => (
+                {blocks.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.id.slice(0, 12)}… · {b.strikes} avisos
                   </option>
@@ -3205,7 +3249,7 @@ export default function Admin() {
                 {readerModal.conversation.reviewed ? (
                   <span className="adm-pill adm-pill--ok">Revisada</span>
                 ) : (
-                  <span className="adm-pill">Pendiente</span>
+                  <span className="adm-pill">Sin revisar</span>
                 )}
               </div>
 

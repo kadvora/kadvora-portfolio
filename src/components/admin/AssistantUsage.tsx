@@ -64,7 +64,19 @@ export function AssistantUsage({ metrics, budget }: { metrics: AdminMetrics; bud
   const externalAnswers = days.reduce((sum, d) => sum + (d.externalAnswers ?? 0), 0);
   const fallback = days.reduce((sum, d) => sum + (d.localFallbacks ?? 0), 0);
   const interruptedAI = days.reduce((sum, d) => sum + (d.interruptedAI ?? 0), 0);
+  const interruptedLocal = days.reduce(
+    (n, d) => n + (d.interrupted ?? 0) - (d.interruptedAI ?? 0),
+    0,
+  );
   const unclassified = attempts - externalAnswers - fallback - interruptedAI;
+  const questions = days.reduce((n, d) => n + d.questions, 0);
+  const unknown = days.reduce((n, d) => n + d.unknown, 0);
+  const measurements = days.flatMap((day) => (day.detail ? [day.detail] : []));
+  const sum = (fn: (d: (typeof measurements)[number]) => number) =>
+    measurements.reduce((n, d) => n + (fn(d) ?? 0), 0);
+  const settled = sum((d) => d.settled);
+  const timing = (ms: number, n: number) =>
+    n ? formatInt(ms / n) + ' ms (' + formatInt(n) + ')' : '—';
   const cost = days.reduce((sum, d) => sum + d.cost, 0);
   return (
     <section className="adm-panel adm-usage" style={{ alignSelf: 'start' }}>
@@ -78,18 +90,87 @@ export function AssistantUsage({ metrics, budget }: { metrics: AdminMetrics; bud
       </div>
       <div className="adm-panel-body adm-stack">
         <div>
-          <h3 className="adm-usage-title">Actividad de los últimos 30 días</h3>
+          <h3 className="adm-usage-title">Actividad de los últimos {days.length} días</h3>
           <dl>
             <div>
               <dt>Coste estimado con datos de uso</dt>
               <dd>{formatUsd(cost)}</dd>
             </div>
             <div>
+              <dt>Sin resolver</dt>
+              <dd>
+                {unknown} de {questions}
+                {questions > 0 &&
+                  ' (' +
+                    ((100 * unknown) / questions).toLocaleString('es-ES', {
+                      maximumFractionDigits: 1,
+                    }) +
+                    ' %)'}
+              </dd>
+            </div>
+            {measurements.length > 0 && (
+              <>
+                <div>
+                  <dt>Coste medio por intento liquidado</dt>
+                  <dd>
+                    {settled
+                      ? formatUsd(sum((d) => d.settledCost) / settled) + ' (' + settled + ')'
+                      : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Preguntas por idioma</dt>
+                  <dd>
+                    ES {sum((d) => d.questionLanguages?.es ?? 0)} · EN{' '}
+                    {sum((d) => d.questionLanguages?.en ?? 0)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tiempo medio local</dt>
+                  <dd>
+                    {timing(
+                      sum((d) => d.localMs),
+                      sum((d) => d.localSamples),
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tiempo medio con IA</dt>
+                  <dd>
+                    {timing(
+                      sum((d) => d.aiMs),
+                      sum((d) => d.aiSamples),
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Respuestas locales directas</dt>
+                  <dd>{sum((d) => d.direct)}</dd>
+                </div>
+                <div>
+                  <dt>Locales por cuota de IA</dt>
+                  <dd>{sum((d) => d.quota)}</dd>
+                </div>
+                <div>
+                  <dt>Locales por presupuesto</dt>
+                  <dd>{sum((d) => d.budget)}</dd>
+                </div>
+                <div>
+                  <dt>Rechazos por bloqueo activo</dt>
+                  <dd>{sum((d) => d.blocked)}</dd>
+                </div>
+                <div>
+                  <dt>Rechazos por límite del visitante</dt>
+                  <dd>{sum((d) => d.rejected)}</dd>
+                </div>
+              </>
+            )}
+            <div>
               <dt>Tokens registrados</dt>
               <dd>{formatInt(tokens)}</dd>
             </div>
             <div>
-              <dt>Solo local / intentos IA</dt>
+              <dt>Preguntas sin IA / intentos IA</dt>
               <dd>
                 {formatInt(local)} / {formatInt(attempts)}
               </dd>
@@ -100,6 +181,12 @@ export function AssistantUsage({ metrics, budget }: { metrics: AdminMetrics; bud
                 <dd>
                   {formatInt(externalAnswers)} / {formatInt(fallback)}
                 </dd>
+              </div>
+            )}
+            {interruptedLocal > 0 && (
+              <div>
+                <dt>Preguntas interrumpidas sin IA</dt>
+                <dd>{interruptedLocal}</dd>
               </div>
             )}
             {interruptedAI > 0 && (
@@ -129,6 +216,11 @@ export function AssistantUsage({ metrics, budget }: { metrics: AdminMetrics; bud
               <dd>{metrics.model || 'Sin datos'}</dd>
             </div>
           </dl>
+          <p className="adm-panel-desc">
+            Los rechazos quedan fuera de las preguntas. Los tiempos miden el procesamiento en
+            servidor sin incidencias. Entre paréntesis se indica cuántas muestras se usaron en cada
+            media.
+          </p>
           <IncidentDetails days={days} />
         </div>
         <div className="adm-stack adm-stack--sm">

@@ -1,7 +1,7 @@
 import { boundedText, clientOrigin } from '@/lib/admin/request';
 import type { APIContext, APIRoute } from 'astro';
 import { z } from 'zod';
-import { recordTurn, type Turn } from '@/lib/admin/metrics';
+import { recordRejection, recordTurn, type Turn } from '@/lib/admin/metrics';
 import { getSettings, type Settings } from '@/lib/admin/settings';
 import {
   archivePolicy,
@@ -151,18 +151,28 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
       { ok: false, code: settings.chat ? 'BLOCKED' : 'DISABLED', state: await state(visitor) },
       403,
     );
-  if (!settings.chat || (await store.moderation.status(id)).active) return blocked();
+  if (!settings.chat) return blocked();
+  if ((await store.moderation.status(id)).active) {
+    await recordRejection('blocked');
+    return blocked();
+  }
   const raw = data.messages.at(-1)!.content;
   if (isSensitive(raw)) return invalid();
   const question = redactPersonalData(raw);
   if (!question.trim() || question.length > MAX_MESSAGE_CHARS) return invalid();
   const proof = data.archive ? ArchiveProofSchema.parse(data) : undefined;
   if (proof) requireArchiveVersion(proof);
-  await store.moderation.allowMessage(
-    id,
-    settings,
-    data.requestId && store.sign('request:' + data.requestId),
-  );
+  try {
+    await store.moderation.allowMessage(
+      id,
+      settings,
+      data.requestId && store.sign('request:' + data.requestId),
+    );
+  } catch (error) {
+    if (error instanceof ChatIssue && error.code === 'RATE_LIMITED')
+      await recordRejection('rejected');
+    throw error;
+  }
   if (proof) await store.archive.start(proof, data.locale);
 
   const at = Date.now();
@@ -170,6 +180,7 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
   let localFallback = false;
   const metric: Turn = {
     topic: 'error',
+    language: data.locale,
     unknown: false,
     ai: false,
     cost: 0,
@@ -190,7 +201,9 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
       },
       async () => {
         await revalidate(settings);
-        const settle = await store.reserveAi(settings.budget);
+        const settle = await store.reserveAi(settings.budget, Date.now(), (reason) => {
+          metric.limit = reason;
+        });
         if (!settle) return;
         metric.ai = true;
         providerError = true;
@@ -206,6 +219,7 @@ async function respond(data: ChatRequest, visitor: Visitor, signal: AbortSignal)
           if (model && /^[a-zA-Z0-9_.:/-]{1,120}$/.test(model)) metric.model = model;
           try {
             await settle(cost);
+            metric.settled = validCost(cost);
           } catch {
             metric.failure = 'accounting';
             providerError = true;

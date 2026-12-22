@@ -38,6 +38,11 @@ const esUrl = new URL(switchLocalePath(pathname, 'es'), siteOrigin).toString();
 const enUrl = new URL(switchLocalePath(pathname, 'en'), siteOrigin).toString();
 const ogImageUrl = new URL('/og-image-1200x630.png', siteOrigin).toString();
 
+// Only published public destinations. Resolve these in the browser so the API never receives URLs.
+const projectLinks = getProjects().flatMap((p) => p.stage === 'published'
+  ? [[p.repoUrl, 'code', p.slug], [p.demoUrl, 'demo', p.slug], [p.packagistUrl, 'packagist', p.slug]].filter(([url]) => url)
+  : []);
+
 const personJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -133,7 +138,7 @@ const personJsonLd = {
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(personJsonLd).replaceAll('<', '\\u003c')} />
   </head>
-  <body class="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--fg)]">
+  <body data-project-links={JSON.stringify(projectLinks)} class="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--fg)]">
     <a href="#main-content" class="skip-link">{dict.nav.skipToContent}</a>
 
     <Navbar locale={locale} pathname={pathname}>

@@ -64,8 +64,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.status === 200 &&
     /^\/(en|es)(?:\/(?:projects|privacy|legal)(?:\/[a-z0-9/-]*)?)?\/?$/.test(path) &&
     ['document', 'empty'].includes(request.headers.get('sec-fetch-dest') || '') &&
-    request.headers.get('sec-purpose') !== 'prefetch' &&
-    !/bot|spider|crawler/i.test(request.headers.get('user-agent') ?? '')
+    !/(prefetch|prerender)/i.test(
+      request.headers.get('sec-purpose') || request.headers.get('purpose') || '',
+    ) &&
+    !/bot|spider|crawler|lighthouse|pagespeed|headlesschrome/i.test(
+      request.headers.get('user-agent') ?? '',
+    )
   ) {
     await recordView(path);
   }

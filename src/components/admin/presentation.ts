@@ -89,6 +89,7 @@ export function formatRelativeExpiry(expiresAt: number, nowMs: number): string {
   if (!Number.isFinite(expiresAt) || expiresAt <= 0) return 'Sin vencimiento';
   const diff = expiresAt - nowMs;
   if (diff <= 0) return 'Expirado';
+  if (diff < 60000) return 'Vence en menos de 1 min';
   const mins = Math.round(diff / 60000);
   if (mins < 60) return `Vence en ${mins} min`;
   const hours = Math.round(diff / 3600000);
@@ -129,7 +130,13 @@ export function metricLabel(key: 'links' | 'routes', value: string, projects: Ad
   const links: Record<string, string> = {
     github: 'GitHub',
     linkedin: 'LinkedIn',
-    email: 'Correo',
+    email: 'Abrir correo',
+    copy: 'Copiar correo',
+    talk: 'Hablemos',
+    projects: 'Ver proyectos',
+    personal: 'GitHub personal',
+    case: 'Abrir ficha',
+    code: 'Código del proyecto',
     demo: 'Demo del proyecto',
     packagist: 'Packagist',
   };

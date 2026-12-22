@@ -96,7 +96,9 @@ const lead = jobs
         if (!navigator.clipboard?.writeText) {
           throw new Error('Clipboard API unavailable');
         }
+        const language = document.documentElement.lang;
         await navigator.clipboard.writeText(email);
+        document.dispatchEvent(new CustomEvent('portfolio:copied', { detail: language }));
 
         if (textNode) textNode.textContent = copiedLabel;
         idleIcon?.classList.add('hidden');
@@ -111,6 +113,10 @@ const lead = jobs
           if (statusNode) statusNode.textContent = '';
         }, 2200);
       } catch {
+        if (resetTimer) window.clearTimeout(resetTimer);
+        if (textNode) textNode.textContent = defaultLabel;
+        idleIcon?.classList.remove('hidden');
+        doneIcon?.classList.add('hidden');
         // Select email text and announce accessible error instead of silently navigating away
         const emailNode = document.querySelector('[data-email-link]');
         if (emailNode) {

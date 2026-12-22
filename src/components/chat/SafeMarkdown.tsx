@@ -33,6 +33,7 @@ function renderTokens(tokens: InlineToken[], keyPrefix: string, externalHint: st
         return (
           <a
             key={key}
+            data-chat-link=""
             href={token.href}
             target={token.external ? '_blank' : undefined}
             rel={token.external ? 'noopener noreferrer' : undefined}
@@ -70,7 +71,10 @@ export default function SafeMarkdown({ content, externalHint, contactEmail }: Sa
         }
 
         return (
-          <ul key={`ul-${blockIndex}`} className="list-disc space-y-1.5 pl-4 marker:text-[var(--accent)]">
+          <ul
+            key={`ul-${blockIndex}`}
+            className="list-disc space-y-1.5 pl-4 marker:text-[var(--accent)]"
+          >
             {block.items.map((itemTokens, itemIndex) => (
               <li key={`li-${blockIndex}-${itemIndex}`} className="break-words">
                 {renderTokens(itemTokens, `li-${blockIndex}-${itemIndex}`, externalHint)}

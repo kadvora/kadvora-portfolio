@@ -10,6 +10,8 @@ export interface AdminProject {
 
 export interface MetricDay {
   date: string;
+  detail?: import('@/lib/admin/metrics').MetricDetails;
+  recorded?: boolean;
   views: number;
   clicks: number;
   chats: number;
@@ -33,6 +35,8 @@ export interface MetricDay {
 
 export interface AdminMetrics {
   days: MetricDay[];
+  lossAt?: number;
+  throttledAt?: number;
   topics: Record<string, number>;
   routes: Record<string, number>;
   links: Record<string, number>;
@@ -67,6 +71,7 @@ export interface ConversationItem {
   expiresAt: number;
   locale: string;
   topic: string;
+  topics?: string[];
   reviewMode?: string;
   reported: boolean;
   reviewed: boolean;
@@ -93,6 +98,7 @@ export interface AuditItem {
 }
 
 export interface AdminData {
+  snapshotAt: number;
   authenticated: true;
   settings: AdminSettings;
   projects: AdminProject[];
@@ -101,6 +107,7 @@ export interface AdminData {
   blocks: BlockItem[];
   conversations: ConversationItem[];
   audit: AuditItem[];
+  auditPartial?: boolean;
   alerts: string[];
   cursors: { blocks: string; conversations: string };
 }

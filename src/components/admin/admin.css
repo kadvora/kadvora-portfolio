@@ -1691,9 +1691,10 @@
     grid-template-columns: 1fr;
   }
 
-  .adm-kpi-strip {
-    grid-template-columns: 1fr;
-  }
+  .adm-kpi-strip { gap: .625rem; }
+  button.adm-kpi { padding: .875rem .75rem; }
+  .adm-kpi-meta { overflow-wrap: anywhere; }
+  .adm-kpi-head svg { display: none; }
 
   .adm-panel-head,
   .adm-panel-body,
@@ -1764,3 +1765,21 @@
 }
 .adm-issue-day { margin-top: .75rem; }
 .adm-issue-day p { margin: .3rem 0; }
+
+button.adm-kpi {
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+button.adm-kpi:hover, button.adm-kpi:focus-visible { border-color: var(--adm-amber-text); }
+.adm-kpi-meta { margin-top:auto; }
+.adm-operations { justify-content:space-between; }
+.adm-operations .adm-btn { flex-wrap:wrap; white-space:normal; height:auto; }
+.adm-comparison { padding-block: .8rem; border-block: 1px solid var(--adm-border); }
+.adm-comparison summary { color:var(--adm-amber-text); cursor:pointer; font-size:.875rem; }
+.adm-comparison dl { max-width: 34rem; }
+
+@media (max-width: 374px) {
+  .adm-kpi-strip { grid-template-columns: 1fr; }
+}
