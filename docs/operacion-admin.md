@@ -5,11 +5,11 @@ La aplicación se puede probar con SQLite y respuestas locales. Usa datos fictic
 ## Primera sesión
 
 1. Instala Node 26 y ejecuta `npm ci` en la raíz.
-2. En una terminal interactiva ejecuta `npm run admin:password`. Guarda la contraseña que aparece una vez. El verificador local queda en `.chat-data/`, fuera de Git.
+2. Crea y guarda una contraseña exclusiva para el panel local en tu gestor de contraseñas (18 a 256 caracteres). Ejecuta `npm run admin:password` en una terminal interactiva e introdúcela dos veces. La entrada permanece oculta. Si cancelas o los valores no coinciden, se conserva el acceso anterior. Solo se guarda el verificador en `.chat-data/`, fuera de Git.
 3. Ejecuta `CHAT_MODE=mock PORTFOLIO_STORE=sqlite npm run dev` y abre el [panel local](http://127.0.0.1:4322/admin/). Mantén el servidor en el equipo local.
 4. Abre el [portfolio](http://127.0.0.1:4322/es/) en otra pestaña. Cambia el orden de los proyectos, guarda y actualiza la portada para comprobar el resultado.
 
-Puedes volver a generar la contraseña local si la pierdes. Los cambios de configuración del entorno requieren reiniciar el servidor. La vista previa de la compilación con `npm run preview` sirve únicamente la parte pública.
+Puedes volver a ejecutar el comando para cambiar la contraseña local. Los cambios de configuración del entorno requieren reiniciar el servidor. La vista previa de la compilación con `npm run preview` sirve únicamente la parte pública.
 
 ## Probar la visibilidad
 
