@@ -166,10 +166,18 @@ try {
     '/api/chat',
   );
   assert.equal((await state()).conversations.length, 0);
-  const html = await (await request.get(url + '/es/')).text();
-  assert(html.includes('sample@example.org'));
-  assert(!/locksonar|kadvora.project.manager|kadvora-portfolio|id="projects"/i.test(html));
-  assert.equal((await request.get(url + '/es/projects/kadvora-portfolio/')).status(), 404);
+  for (const lang of ['es', 'en']) {
+    const html = await (await request.get(url + '/' + lang + '/')).text();
+    assert(html.includes('sample@example.org'));
+    assert(!/locksonar|kadvora.project.manager|id="projects"/i.test(html));
+    // Astro dev styles include the checkout directory, which shares this project's slug.
+    const path = '/' + lang + '/projects/kadvora-portfolio/';
+    assert(!html.includes(path));
+    assert(!html.includes('github.com/kadvora/kadvora-portfolio'));
+    assert(!html.includes('/images/projects/kadvora-portfolio/'));
+    assert.equal((await request.get(url + path)).status(), 404);
+  }
+  assert.equal((await request.get(url + '/images/projects/kadvora-portfolio/home.png')).status(), 404);
   await post({ action: 'restore', version: 0, current: 2 });
   assert.equal((await request.get(url + '/es/projects/locksonar/')).status(), 200);
   for (const lang of ['es', 'en']) {
