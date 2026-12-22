@@ -342,6 +342,13 @@ try {
   const viewer = page.locator('.viewer-image');
   async function checkFit(filename) {
     const image = viewer.locator('img:visible');
+    // A lazy image can be visible before Chromium starts fetching its source.
+    await page.waitForFunction((name) =>
+      [...document.querySelectorAll('.viewer-image img')].some((img) =>
+        img.getClientRects().length && img.currentSrc.endsWith('/' + name) &&
+        img.complete && img.naturalWidth > 0,
+      ), filename,
+    );
     await image.evaluate((img) => img.decode());
     assert((await image.getAttribute('src')).endsWith('/' + filename));
     assert.equal(await viewer.getAttribute('data-pan'), 'false');
