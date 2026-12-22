@@ -98,6 +98,11 @@ const assistantPrompt = project.stage !== 'published'
       {
         project.stage === 'published' && (project.demoUrl || project.repoUrl || project.packagistUrl) && (
           <div class="mt-6 flex flex-wrap items-center gap-3">
+            {project.slug === 'kadvora-portfolio' && (
+              <a href={`/${locale}/`} class="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold no-underline">
+                {dict.projects.back}
+              </a>
+            )}
             {project.demoUrl && (
               <a
                 href={project.demoUrl}

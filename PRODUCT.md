@@ -18,9 +18,9 @@ Web de Kadvora en español e inglés con temas claro y oscuro. La portada se lee
 
 ## Catálogo
 
-Los proyectos publicados son [Kadvora Project Manager](https://github.com/kadvora/kadvora-project-manager) y [LockSonar](https://github.com/kadvora/locksonar). El paquete de Composer de LockSonar forma parte del mismo producto.
+Los proyectos publicados son [Kadvora Project Manager](https://github.com/kadvora/kadvora-project-manager), [LockSonar](https://github.com/kadvora/locksonar) y [Kadvora Portfolio](https://github.com/kadvora/kadvora-portfolio). El paquete de Composer de LockSonar forma parte del mismo producto.
 
-Para añadir otro proyecto, crear una ficha bilingüe en `src/content/projects/` con un `slug` único, orden, categoría, texto e imágenes. La portada, las fichas y la navegación entre proyectos se generan a partir de esos datos.
+Para añadir otro proyecto, crear una ficha bilingüe en `src/content/projects/` con un `slug` único, orden, categoría, texto e imágenes. La portada, las fichas y la navegación entre proyectos se generan a partir de esos datos. Los proyectos nuevos incluidos en `releases` se añaden al final del catálogo guardado. Si el panel tiene todos los proyectos ocultos, mantiene esa selección. Los demás proyectos nuevos requieren activación desde el panel.
 
 | Estado | isDemo | Visibilidad |
 | --- | --- | --- |

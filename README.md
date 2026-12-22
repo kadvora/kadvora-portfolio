@@ -27,7 +27,9 @@ This is the source code for my portfolio at [kadvora.com](https://kadvora.com/).
 
 The website and its assistant draw from the same bilingual profile and project catalog. Ask “What has Alberto automated?” or “¿Qué experiencia tiene Alberto?” to explore the work in either language.
 
-Two projects you can try in your browser are [Kadvora Project Manager](https://kadvora.github.io/kadvora-project-manager/), a workspace for coordinating coding agents, and [LockSonar](https://kadvora.github.io/locksonar/), a Magento security monitor.
+The [Kadvora Portfolio case study](src/content/projects/kadvora-portfolio.md) explains how hiding a project also removes it from the assistant’s recommendations.
+
+You can also try [Kadvora Project Manager](https://kadvora.github.io/kadvora-project-manager/), a workspace for coordinating coding agents, and [LockSonar](https://kadvora.github.io/locksonar/), a Magento security monitor, in your browser.
 
 <details>
 <summary><strong>See the portfolio on desktop and mobile</strong></summary>
