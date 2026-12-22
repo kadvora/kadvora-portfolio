@@ -392,8 +392,8 @@ export function AssistantChart({ days }: { days: MetricDay[] }) {
         })}
       </svg>
       <p className="adm-panel-desc">
-        Cada pregunta cuenta una vez. Los intentos de IA incluyen fallos. Una pregunta sin resolver
-        también puede tener una incidencia.
+        «Sin resolver» indica que el asistente pidió más detalles o sugirió contactar con Alberto
+        porque no encontró el dato. Puede coincidir con una incidencia.
       </p>
     </div>
   );

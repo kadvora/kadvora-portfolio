@@ -141,36 +141,6 @@ export function ContactInterest({ stats }: { stats: Interest }) {
   );
 }
 
-export function ProjectInterest({ stats, slug }: { stats: Interest; slug: string }) {
-  const p = stats.project(slug);
-  return (
-    <details className="adm-project-preview">
-      <summary>
-        {p.es + p.en} vistas de ficha · {p.questions} preguntas
-        {stats.since ? ' · ' + (p.open + p.demo + p.code + p.packagist) + ' clics' : ''}
-      </summary>
-      <p>
-        Vistas · ES {p.es} · EN {p.en}
-      </p>
-      {stats.since ? (
-        <>
-          <p>
-            Abrir ficha {p.open} · Demo {p.demo} · Código {p.code} · Packagist {p.packagist}
-          </p>
-          <p>
-            Clics · Portada {p.home} · Catálogo {p.catalog} · Ficha {p.detail} · Asistente {p.chat}
-          </p>
-          <p>
-            Idioma de los clics · ES {p.esClicks} · EN {p.enClicks}
-          </p>
-        </>
-      ) : (
-        <p>Sin desglose de clics para este periodo.</p>
-      )}
-    </details>
-  );
-}
-
 export function weeks(days: ActivityDay[]) {
   if (days.length < 16) return;
   const baseline = days.slice(0, -15);

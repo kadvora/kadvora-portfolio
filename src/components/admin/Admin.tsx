@@ -11,8 +11,6 @@ import {
 import {
   Activity,
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   Bot,
   Check,
   CheckCircle2,
@@ -81,7 +79,8 @@ import {
 import { KadvoraMark, AccessibleDialog } from './Dialog';
 import { ActivityChart, AssistantChart, BreakdownCard, HealthList } from './Charts';
 import { AssistantUsage, IncidentDetails } from './AssistantUsage';
-import { ContactInterest, ProjectInterest, interest, WeeklyComparison } from './Interest';
+import { ContactInterest, interest, WeeklyComparison } from './Interest';
+import { ProjectList } from './ProjectList';
 import './admin.css';
 
 const needsAttention = (item: ConversationItem) =>
@@ -479,7 +478,7 @@ export default function Admin() {
     const counts: Record<string, number> = {};
     for (const day of windowDays)
       for (const [k, v] of Object.entries(day[key] ?? {})) {
-        if (key === 'topics' && k === 'error') continue;
+        if (key === 'topics' && (k === 'error' || k === 'unknown')) continue;
         const label = key === 'topics' ? topicTitle(k) : metricLabel(key, k, data?.projects ?? []);
         counts[label] = (counts[label] ?? 0) + v;
       }
@@ -1205,7 +1204,7 @@ export default function Admin() {
     },
     proyectos: {
       title: 'Proyectos del portfolio',
-      subtitle: 'Orden público y visibilidad independiente del estado editorial en Git.',
+      subtitle: 'Compara la actividad y elige qué proyectos mostrar y en qué orden.',
     },
     portfolio: {
       title: 'Portfolio y contactos',
@@ -1682,8 +1681,8 @@ export default function Admin() {
                 {/* Breakdowns */}
                 <div className="adm-grid-3">
                   <BreakdownCard
-                    title="Temas consultados"
-                    emptyText="Todavía no hay consultas agrupadas por tema."
+                    title="Temas identificados"
+                    emptyText="No se identificaron temas en este periodo."
                     record={breakdown('topics')}
                   />
                   <BreakdownCard
@@ -1752,11 +1751,12 @@ export default function Admin() {
                     <div>
                       <h2 className="adm-panel-title">
                         <FolderKanban size={16} />
-                        Catálogo y orden de publicación
+                        Actividad por proyecto
                       </h2>
                       <p className="adm-panel-desc">
-                        {visibleProjectCount} de {orderedProjects.length} visibles en portada,
-                        catálogo, sitemap y asistente. Las fichas y capturas se mantienen en Git.
+                        {visibleProjectCount} de {orderedProjects.length} visibles
+                        {isDirty ? ' en el borrador' : ''}. Los datos incluyen la actividad anterior
+                        a ocultar una ficha.
                       </p>
                     </div>
                   </div>
@@ -1771,119 +1771,14 @@ export default function Admin() {
                       </p>
                     </div>
                   ) : (
-                    <div className="adm-list">
-                      {orderedProjects.map((project, index) => {
-                        const isVisible = !draft.hidden.includes(project.slug);
-                        return (
-                          <div
-                            key={project.slug}
-                            className={`adm-list-row${isVisible ? '' : ' adm-list-row--dim'}`}
-                          >
-                            <div className="adm-project-main">
-                              <span
-                                className="adm-project-order"
-                                aria-label={`Posición ${index + 1}`}
-                              >
-                                {index + 1}
-                              </span>
-                              <div style={{ minWidth: 0 }}>
-                                <div className="adm-row">
-                                  <h3 className="adm-project-title">{project.title}</h3>
-                                  <span
-                                    className={`adm-pill ${
-                                      project.stage === 'published' ? 'adm-pill--amber' : 'adm-pill'
-                                    }`}
-                                  >
-                                    {project.stage === 'published' ? 'Publicado' : 'En desarrollo'}
-                                  </span>
-                                  <span
-                                    className={`adm-pill ${
-                                      isVisible ? 'adm-pill--ok' : 'adm-pill--danger'
-                                    }`}
-                                  >
-                                    <span className="adm-dot" aria-hidden="true" />
-                                    {isVisible ? 'Visible' : 'Oculto'}
-                                  </span>
-                                </div>
-                                <ProjectInterest stats={stats} slug={project.slug} />
-                                <details className="adm-project-preview">
-                                  <summary>Vista previa</summary>
-                                  {(['es', 'en'] as const).map((lang) => (
-                                    <div key={lang} lang={lang}>
-                                      <p>{project.summary[lang]}</p>
-                                      {!data.settings.hidden.includes(project.slug) && (
-                                        <a
-                                          href={
-                                            project.url +
-                                            '/' +
-                                            lang +
-                                            '/projects/' +
-                                            project.slug +
-                                            '/'
-                                          }
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                        >
-                                          {lang === 'es'
-                                            ? 'Ver ficha en español ↗'
-                                            : 'View English case study ↗'}
-                                        </a>
-                                      )}
-                                    </div>
-                                  ))}
-                                </details>
-                              </div>
-                            </div>
-
-                            <div className="adm-project-controls">
-                              <div
-                                className="adm-order-btns"
-                                role="group"
-                                aria-label={`Orden de ${project.title}`}
-                              >
-                                <button
-                                  type="button"
-                                  className="adm-btn adm-btn--sm adm-btn--icon"
-                                  onClick={() => handleMoveProject(project.slug, -1)}
-                                  disabled={index === 0}
-                                  aria-label={`Subir ${project.title}`}
-                                >
-                                  <ArrowUp size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="adm-btn adm-btn--sm adm-btn--icon"
-                                  onClick={() => handleMoveProject(project.slug, 1)}
-                                  disabled={index === orderedProjects.length - 1}
-                                  aria-label={`Bajar ${project.title}`}
-                                >
-                                  <ArrowDown size={15} />
-                                </button>
-                              </div>
-
-                              <label
-                                className="adm-row"
-                                style={{ cursor: 'pointer', gap: '0.5rem' }}
-                              >
-                                <span className="adm-text-sm adm-muted">
-                                  {isVisible ? 'Visible' : 'Oculto'}
-                                </span>
-                                <button
-                                  type="button"
-                                  role="switch"
-                                  aria-checked={isVisible}
-                                  aria-label={`Mostrar ${project.title} en el sitio público`}
-                                  className="adm-switch"
-                                  onClick={() => handleToggleProjectVisible(project.slug)}
-                                >
-                                  <span className="adm-switch-thumb" />
-                                </button>
-                              </label>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <ProjectList
+                      projects={orderedProjects}
+                      stats={stats}
+                      hidden={draft.hidden}
+                      savedHidden={data.settings.hidden}
+                      onMove={handleMoveProject}
+                      onToggle={handleToggleProjectVisible}
+                    />
                   )}
                 </section>
               </>
@@ -2197,10 +2092,11 @@ export default function Admin() {
                   <section className="adm-panel">
                     <div className="adm-panel-head">
                       <div>
-                        <h2 className="adm-panel-title">Presupuesto y guardarraíles</h2>
+                        <h2 className="adm-panel-title">Presupuesto y límites de uso</h2>
                         <p className="adm-panel-desc">
-                          Si no queda margen para reservar otra llamada, el asistente usa respuestas
-                          locales.
+                          Al guardar, estos límites se aplican a las próximas preguntas. El
+                          presupuesto controla las llamadas de esta aplicación y no modifica la
+                          facturación de tu proveedor.
                         </p>
                       </div>
                     </div>
@@ -2232,10 +2128,21 @@ export default function Admin() {
                         ) : null}
                       </div>
 
+                      <p className="adm-panel-desc">
+                        Con 0 USD o sin margen para otra reserva, el asistente sigue respondiendo en
+                        modo local. Cambiar el límite conserva el gasto del ciclo.
+                      </p>
+                      <div>
+                        <h3 className="adm-usage-title">Frecuencia por IP</h3>
+                        <p className="adm-panel-desc">
+                          Al superar un límite se rechazan nuevas preguntas hasta que vuelva a haber
+                          margen. Esto no genera avisos.
+                        </p>
+                      </div>
                       <div className="adm-grid-2">
                         <div className="adm-field">
                           <label className="adm-field-label" htmlFor="adm-per-min">
-                            <span>Preguntas / minuto (por IP)</span>
+                            <span>Preguntas por minuto</span>
                           </label>
                           <input
                             id="adm-per-min"
@@ -2260,7 +2167,7 @@ export default function Admin() {
 
                         <div className="adm-field">
                           <label className="adm-field-label" htmlFor="adm-per-day">
-                            <span>Preguntas / día (por IP)</span>
+                            <span>Preguntas en 24 horas</span>
                           </label>
                           <input
                             id="adm-per-day"
@@ -2283,10 +2190,17 @@ export default function Admin() {
                         </div>
                       </div>
 
+                      <div>
+                        <h3 className="adm-usage-title">Bloqueo automático</h3>
+                        <p className="adm-panel-desc">
+                          El bloqueo se activa al alcanzar el número de avisos por usos fuera de
+                          tema en 24 horas. Las preguntas sin resolver no suman avisos.
+                        </p>
+                      </div>
                       <div className="adm-grid-2">
                         <div className="adm-field">
                           <label className="adm-field-label" htmlFor="adm-strikes">
-                            <span>Avisos antes de bloqueo</span>
+                            <span>Avisos para bloquear</span>
                           </label>
                           <input
                             id="adm-strikes"
@@ -2311,7 +2225,7 @@ export default function Admin() {
 
                         <div className="adm-field">
                           <label className="adm-field-label" htmlFor="adm-ban-hours">
-                            <span>Duración del bloqueo automático (horas)</span>
+                            <span>Duración en horas</span>
                           </label>
                           <input
                             id="adm-ban-hours"
@@ -2405,7 +2319,7 @@ export default function Admin() {
                       <option value="attention">Requieren atención</option>
                       <option value="pending">Sin revisar</option>
                       <option value="reported">Reportadas</option>
-                      <option value="unknown">Sin respuesta</option>
+                      <option value="unknown">Sin resolver</option>
                       <option value="reviewed">Revisadas</option>
                     </select>
                   </div>
@@ -2555,7 +2469,7 @@ export default function Admin() {
                                   <span className="adm-pill adm-pill--danger">Reportada</span>
                                 ) : null}
                                 {conv.unknown ? (
-                                  <span className="adm-pill adm-pill--warn">Sin respuesta</span>
+                                  <span className="adm-pill adm-pill--warn">Sin resolver</span>
                                 ) : null}
                                 {conv.reviewed ? (
                                   <span className="adm-pill adm-pill--ok">Revisada</span>
@@ -3244,7 +3158,7 @@ export default function Admin() {
                   <span className="adm-pill adm-pill--danger">Reportada</span>
                 ) : null}
                 {readerModal.conversation.unknown ? (
-                  <span className="adm-pill adm-pill--warn">Sin respuesta</span>
+                  <span className="adm-pill adm-pill--warn">Sin resolver</span>
                 ) : null}
                 {readerModal.conversation.reviewed ? (
                   <span className="adm-pill adm-pill--ok">Revisada</span>
@@ -3350,7 +3264,7 @@ export default function Admin() {
                   </span>
                   <p className="adm-turn-text">{msg.answer}</p>
                   <p className="adm-text-sm adm-muted">
-                    {msg.unknown ? 'Sin respuesta' : topicTitle(msg.topic || 'general')}
+                    {msg.unknown ? 'Sin resolver' : topicTitle(msg.topic || 'general')}
                     {msg.usage &&
                       (msg.usage.external
                         ? ' · ' + (msg.usage.model || 'Intento de IA')

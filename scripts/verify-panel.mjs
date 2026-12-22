@@ -81,6 +81,15 @@ try {
     );
   const initial = (await state()).settings;
   assert.equal(initial.version, 0);
+  const project = page.getByRole('article', { name: 'LockSonar' });
+  await project.waitFor();
+  assert.deepEqual(await project.locator('.adm-project-counts dd').allTextContents(), ['0', '0', '—']);
+  await project.getByRole('button', { name: 'Desglose' }).click();
+  await project.getByText('Sin desglose de clics en este periodo.').waitFor();
+  await project.getByRole('button', { name: 'Vista previa' }).click();
+  await project.getByRole('link', { name: /Abrir ficha en español/ }).waitFor();
+  assert.equal(await project.getByRole('link').count(), 2);
+  assert.equal(await project.getByRole('button', { name: 'Desglose' }).getAttribute('aria-expanded'), 'false');
   await page.getByLabel('Mostrar LockSonar en el sitio público').click();
   const done = page.waitForResponse(
     (r) => r.url().endsWith('/api/admin') && r.request().method() === 'POST',
@@ -259,7 +268,39 @@ try {
     .waitFor();
   assert.equal((await state()).conversations.length, 0);
   await visitor.close();
+  const click = await request.post(url + '/api/click', {
+    headers: { Origin: url }, data: 'es:detail:demo:locksonar',
+  });
+  assert.equal(click.status(), 204);
   await page.reload();
+  const topics = page.locator('section.adm-panel').filter({ hasText: 'Temas identificados' });
+  await topics.waitFor();
+  assert(updated.metrics.topics.unknown > 0);
+  assert.doesNotMatch(await topics.innerText(), /Sin resolver/);
+  await projects.click();
+  await project.getByRole('button', { name: 'Desglose' }).click();
+  const demo = project.locator('dt').filter({ hasText: /^Demo$/ });
+  await demo.waitFor();
+  assert.equal(await demo.locator('+ dd').innerText(), '1');
+  await page.getByRole('button', { name: '30 días', exact: true }).click();
+  assert.equal(await demo.isVisible(), true);
+  assert.equal(await project.locator('.adm-project-counts dd').last().innerText(), '1');
+  await page.locator('.adm-sidebar button').filter({ hasText: 'Asistente IA' }).click();
+  await page.getByText('Presupuesto y límites de uso', { exact: true }).waitFor();
+  await page.locator('#adm-budget').fill('0');
+  await page.locator('#adm-per-min').fill('1');
+  await page.locator('#adm-per-day').fill('1');
+  const savedLimits = page.waitForResponse(
+    (r) => r.url().endsWith('/api/admin') && r.request().method() === 'POST',
+  );
+  await page.getByText('Guardar cambios', { exact: true }).click();
+  assert.equal((await savedLimits).status(), 200);
+  const limited = await state();
+  assert.equal(limited.settings.budget, 0);
+  assert.equal(limited.metrics.canReserve, false);
+  assert.equal((await ask('Hola', {}, 429)).code, 'RATE_LIMITED');
+  assert.equal((await state()).metrics.days.at(-1).detail.rejected, 1);
+  console.log('Project preview, topic separation and saved budget and request limits OK');
   await page.locator('.adm-sidebar button').filter({ hasText: 'Conversaciones' }).click();
   assert.equal(await page.locator('.adm-table-actions').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });

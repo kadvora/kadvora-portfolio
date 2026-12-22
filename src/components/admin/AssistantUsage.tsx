@@ -91,6 +91,12 @@ export function AssistantUsage({ metrics, budget }: { metrics: AdminMetrics; bud
       <div className="adm-panel-body adm-stack">
         <div>
           <h3 className="adm-usage-title">Actividad de los últimos {days.length} días</h3>
+          {unknown > 0 && (
+            <p className="adm-panel-desc">
+              «Sin resolver» cuenta las preguntas en las que el asistente no encontró el dato.
+              Puede incluir consultas de prueba y coincidir con incidencias.
+            </p>
+          )}
           <dl>
             <div>
               <dt>Coste estimado con datos de uso</dt>
