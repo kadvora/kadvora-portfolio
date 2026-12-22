@@ -35,7 +35,7 @@ export const settingsSchema = z
   .refine((s) => s.perMinute <= s.perDay && s.hidden.every((slug) => s.order.includes(slug)));
 export type Settings = z.infer<typeof settingsSchema>;
 const ids = catalog.map((p) => p.slug);
-const releases = new Set(['locksonar', 'kadvora-project-manager']);
+const releases = new Set(['locksonar', 'kadvora-project-manager', 'kadvora-portfolio']);
 const { email, personalGithub, github: organization, linkedin } = baseProfile.links;
 export function defaultSettings(): Settings {
   return {
@@ -67,10 +67,16 @@ function mergeCatalog(saved?: Settings): Settings {
   if (!saved) return defaultSettings();
   const valid = settingsSchema.parse(saved);
   const added = ids.filter((id) => !valid.order.includes(id));
+  // Keep a deliberately empty portfolio empty. Otherwise append only explicitly
+  // released projects to the public list and retain every saved visibility choice.
+  const showingProjects = valid.order.some((id) => ids.includes(id) && !valid.hidden.includes(id));
   return {
     ...valid,
     order: [...valid.order.filter((id) => ids.includes(id)), ...added],
-    hidden: [...valid.hidden.filter((id) => ids.includes(id)), ...added],
+    hidden: [
+      ...valid.hidden.filter((id) => ids.includes(id)),
+      ...added.filter((id) => !showingProjects || !releases.has(id)),
+    ],
   };
 }
 export async function getSettings(): Promise<Settings> {

@@ -81,6 +81,8 @@ try {
     );
   const initial = (await state()).settings;
   assert.equal(initial.version, 0);
+  assert.equal(initial.order[2], 'kadvora-portfolio');
+  assert(!initial.hidden.includes('kadvora-portfolio'));
   const project = page.getByRole('article', { name: 'LockSonar' });
   await project.waitFor();
   assert.deepEqual(await project.locator('.adm-project-counts dd').allTextContents(), ['0', '0', '—']);
@@ -166,9 +168,21 @@ try {
   assert.equal((await state()).conversations.length, 0);
   const html = await (await request.get(url + '/es/')).text();
   assert(html.includes('sample@example.org'));
-  assert(!/locksonar|kadvora.project.manager|id="projects"/i.test(html));
+  assert(!/locksonar|kadvora.project.manager|kadvora-portfolio|id="projects"/i.test(html));
+  assert.equal((await request.get(url + '/es/projects/kadvora-portfolio/')).status(), 404);
   await post({ action: 'restore', version: 0, current: 2 });
   assert.equal((await request.get(url + '/es/projects/locksonar/')).status(), 200);
+  for (const lang of ['es', 'en']) {
+    const home = await (await request.get(url + '/' + lang + '/')).text();
+    assert(home.includes('data-layout="carousel"'));
+    const path = '/' + lang + '/projects/kadvora-portfolio/';
+    assert(home.includes(path));
+    const pageResponse = await request.get(url + path);
+    assert.equal(pageResponse.status(), 200);
+    const article = await pageResponse.text();
+    assert(article.includes('href="https://github.com/kadvora/kadvora-portfolio"'));
+    assert(article.includes('/images/projects/kadvora-portfolio/home.png'));
+  }
   assert.equal((await state()).settings.chat, true);
   await post({ action: 'save', settings: { ...(await state()).settings, perMinute: 25 } });
   const visitorContext = await browser.newContext({

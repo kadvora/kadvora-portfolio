@@ -49,7 +49,7 @@ describe('Portfolio content & business invariants', () => {
   it('only accepts real projects with a public status', () => {
     const projects = getProjects();
     expect(projects.filter((p) => p.stage === 'published').map((p) => p.slug)).toEqual(
-      expect.arrayContaining(['locksonar', 'kadvora-project-manager']),
+      expect.arrayContaining(['locksonar', 'kadvora-project-manager', 'kadvora-portfolio']),
     );
     for (const project of projects) {
       expect(project.isDemo).toBe(false);
@@ -322,6 +322,8 @@ describe('Scalable project catalog and work experience', () => {
     ['¿Ha utilizado modelos locales para audio?', 'modelos locales'],
     ['How was this assistant built?', 'AI API'],
     ['¿Información sobre Kadvora Project Manager?', '/es/projects/kadvora-project-manager/'],
+    ['¿Cómo funciona Kadvora Portfolio?', '/es/projects/kadvora-portfolio/'],
+    ['How was Kadvora Portfolio built?', '/en/projects/kadvora-portfolio/'],
     ['¿Háblame de LockSonar?', '/es/projects/locksonar/'],
     ['What programming languages does Alberto use?', 'TypeScript'],
     ['What is PM?', '/en/projects/kadvora-project-manager/'],

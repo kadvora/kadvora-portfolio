@@ -2,7 +2,8 @@ import type { APIContext } from 'astro';
 import { describe, expect, it } from 'vitest';
 import { previewPath, previewSources } from '@/components/projects/previews';
 import { settingsScope } from '@/lib/admin/scope';
-import { defaultSettings } from '@/lib/admin/settings';
+import { defaultSettings, getSettings } from '@/lib/admin/settings';
+import { getKV } from '@/lib/admin/kv';
 import { catalog, getProjects, getProfile, getProjectBySlug } from '@/lib/content/loader';
 import { GET as getImage } from '@/pages/images/projects/[...path]';
 import { GET as getSitemap } from '@/pages/sitemap.xml';
@@ -16,6 +17,24 @@ function readImage(path: string) {
 }
 
 describe('Public visibility per request', () => {
+  it('appends the portfolio to existing catalogs without undoing an explicit hide', async () => {
+    const kv = getKV();
+    const order = ['locksonar', 'kadvora-project-manager'];
+    const settings = { ...defaultSettings(), order, hidden: ['locksonar'] };
+    try {
+      await kv.set('settings', [{ settings }]);
+      const merged = await getSettings();
+      expect(merged.order).toEqual([...order, 'kadvora-portfolio']);
+      expect(merged.hidden).toEqual(['locksonar']);
+      await kv.set('settings', [{ settings: { ...settings, hidden: order } }]);
+      expect((await getSettings()).hidden).toEqual(merged.order);
+      await kv.set('settings', [{ settings: { ...merged, hidden: ['kadvora-portfolio'] } }]);
+      expect((await getSettings()).hidden).toEqual(['kadvora-portfolio']);
+    } finally {
+      await kv.delete('settings');
+    }
+  });
+
   it('keeps the catalog, sitemap, contacts and original images in sync across concurrent requests', async () => {
     const settings = defaultSettings();
     const order = [...settings.order].reverse();
