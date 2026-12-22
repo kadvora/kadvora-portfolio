@@ -19,6 +19,7 @@ interface GalleryProps {
   shots: ShowcaseShot[];
   projectName: string;
   compact?: boolean;
+  priority?: boolean;
   labels: Pick<
     Dictionary['caseStudy'],
     | 'enlargeShot'
@@ -34,14 +35,25 @@ interface GalleryProps {
   >;
 }
 
-function Preview({ item, compact }: { item: ShowcaseShot; compact: boolean }) {
-  // Lazy images use their measured width. Supply an estimate for older browsers.
+function Preview({
+  item,
+  compact,
+  priority = false,
+}: {
+  item: ShowcaseShot;
+  compact: boolean;
+  priority?: boolean;
+}) {
+  // Lazy images use their measured width. Supply an estimate for older browsers and eager LCP images.
   const sizes = compact
-    ? 'auto, (max-width: 760px) 88vw, min(50vw, 680px)'
+    ? priority
+      ? '(max-width: 760px) 88vw, min(50vw, 680px)'
+      : 'auto, (max-width: 760px) 88vw, min(50vw, 680px)'
     : '(max-width: 1024px) 96vw, 960px';
 
   return shotVariants(item.src, item.lightSrc).map(({ src, theme }) => {
     const sources = previewSources(src, item.width);
+    const lazy = priority ? false : compact || Boolean(theme);
     return (
       <picture key={src} data-shot-theme={theme}>
         {sources && <source type="image/avif" srcSet={sources.avif} sizes={sizes} />}
@@ -49,8 +61,8 @@ function Preview({ item, compact }: { item: ShowcaseShot; compact: boolean }) {
         <img
           src={src}
           alt={item.alt}
-          loading={compact || theme ? 'lazy' : 'eager'}
-          fetchPriority={compact ? 'auto' : 'high'}
+          loading={lazy ? 'lazy' : 'eager'}
+          fetchPriority={lazy ? 'auto' : 'high'}
           decoding="async"
           width={item.width}
           height={item.height}
@@ -65,6 +77,7 @@ export default function ProjectGallery({
   projectName,
   labels,
   compact = false,
+  priority = false,
 }: GalleryProps) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
@@ -135,7 +148,7 @@ export default function ProjectGallery({
             onClick={() => setOpen(true)}
             aria-label={`${labels.enlargeShot} · ${item.alt}`}
           >
-            {active === index && <Preview item={item} compact={compact} />}
+            {active === index && <Preview item={item} compact={compact} priority={priority && index === 0} />}
           </button>
           {!compact && <p className="mt-3 text-sm text-[var(--fg-muted)]">{item.caption}</p>}
         </div>

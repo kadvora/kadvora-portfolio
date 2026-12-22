@@ -4,6 +4,8 @@ import { getDictionary } from '@/i18n';
 import { careerDate } from '@/lib/content/career';
 import { getProfile, getProjects } from '@/lib/content/loader';
 import type { ActiveLocale } from '@/lib/schemas/content';
+import nttDataLogo from '@/assets/generated/ntt-data.svg?url';
+import hiberusLogo from '@/assets/generated/hiberus.svg?url';
 
 interface Props {
   locale: ActiveLocale;
@@ -13,9 +15,9 @@ const { locale } = Astro.props;
 const copy = getDictionary(locale).focus;
 const profile = getProfile();
 const projects = getProjects();
-const logoSizes: Record<string, { width: number; height: number }> = {
-  '/images/experience/ntt-data.svg': { width: 160, height: 33 },
-  '/images/experience/hiberus.svg': { width: 1694, height: 411 },
+const logoAssets: Record<string, { src: string; width: number; height: number }> = {
+  '/images/experience/ntt-data.svg': { src: nttDataLogo, width: 160, height: 33 },
+  '/images/experience/hiberus.svg': { src: hiberusLogo, width: 1694, height: 411 },
 };
 ---
 
@@ -28,7 +30,7 @@ const logoSizes: Record<string, { width: number; height: number }> = {
           {profile.career.map((job, index) => (
             <li data-reading-anchor>
               <div class="employer">
-                <img src={job.logo} alt={job.company} {...logoSizes[job.logo]} />
+                <img src={logoAssets[job.logo]?.src ?? job.logo} alt={job.company} width={logoAssets[job.logo]?.width} height={logoAssets[job.logo]?.height} loading="lazy" decoding="async" />
                 <span class="period">
                   <time datetime={job.start}>{careerDate(job.start, locale)}</time>
                   {' – '}

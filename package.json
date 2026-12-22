@@ -16,6 +16,7 @@
     "chat:reports": "node scripts/chat-reports.mjs",
     "predev": "node scripts/project-images.mjs",
     "prebuild": "node scripts/project-images.mjs",
+    "pretypecheck": "node scripts/project-images.mjs",
     "start": "node scripts/serve.mjs",
     "admin:password": "node scripts/admin-password.mjs",
     "test:panel": "node scripts/verify-panel.mjs",

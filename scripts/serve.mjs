@@ -120,11 +120,12 @@ createServer({ maxHeaderSize: 32768, requestTimeout: 15000 }, (req, res) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; form-action 'self'",
   );
-  if (!preview) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  if (!preview) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   const render = () =>
     handler(req, res, () => res.writeHead(404, { 'Cache-Control': 'no-store' }).end());
   if (req.method === 'GET' || req.method === 'HEAD') assets(req, res, render);

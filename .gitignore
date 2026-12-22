@@ -62,3 +62,4 @@ npm-debug.log*
 
 /private-assets/images/projects/**/*-preview-*.*
 /public/brand/kadvora-seal.webp
+/src/assets/generated/

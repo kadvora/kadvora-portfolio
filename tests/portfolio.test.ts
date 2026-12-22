@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import es from '@/i18n/es.json';
 import en from '@/i18n/en.json';
@@ -367,7 +368,11 @@ describe('Public copy and local gallery examples', () => {
   it('publishes the supplied career periods and validates the dates and local logos', () => {
     const profile = getProfile();
     const [current, previous] = profile.career;
-    expect(current).toMatchObject({ company: 'NTT DATA', start: '2023-11' });
+    expect(current).toMatchObject({
+      company: 'NTT DATA',
+      start: '2023-11',
+      role: { es: 'Software Engineer', en: 'Software Engineer' },
+    });
     expect(current.end).toBeUndefined();
     expect(previous).toMatchObject({ company: 'Hiberus', start: '2022-07', end: '2023-10' });
     for (const change of [
@@ -413,5 +418,25 @@ describe('Public copy and local gallery examples', () => {
         expect(shot.caption.en).not.toMatch(/^(select|click|tap|press|open)\b/i);
       }
     }
+  });
+
+  it('preserves PageSpeed, WCAG 2.5.3 and security header optimizations', () => {
+    const layout = readFileSync('src/layouts/BaseLayout.astro', 'utf8');
+    const hero = readFileSync('src/components/Hero.astro', 'utf8');
+    const projects = readFileSync('src/components/ProjectsSection.astro', 'utf8');
+    const readingPosition = readFileSync('src/lib/reading-position.ts', 'utf8');
+    const astroConfig = readFileSync('astro.config.mjs', 'utf8');
+    const serve = readFileSync('scripts/serve.mjs', 'utf8');
+
+    expect(layout).not.toContain('href="/brand/kadvora-tokens.css"');
+    expect(layout).toContain('client:idle');
+    expect(layout).toContain("dataset.js = '1'");
+    expect(readingPosition).toContain("next.documentElement.dataset.js = '1'");
+    expect(readingPosition).toContain("root.removeAttribute('data-ready')");
+    expect(projects).toMatch(/@layer base\s*\{[\s\S]*?\.project-controls\[hidden\][\s\S]*?display:\s*flex\s*!important;/);
+    expect(hero).not.toMatch(/<a\s+href="#languages"[^>]*aria-label=/);
+    expect(astroConfig).toContain("inlineStylesheets: 'always'");
+    expect(serve).toContain("'Cross-Origin-Opener-Policy', 'same-origin'");
+    expect(serve).toContain('max-age=31536000; includeSubDomains');
   });
 });
