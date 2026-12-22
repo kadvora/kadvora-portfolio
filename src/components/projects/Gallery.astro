@@ -7,9 +7,10 @@ interface Props {
   project: Project;
   locale: ActiveLocale;
   compact?: boolean;
+  priority?: boolean;
 }
 
-const { project, locale, compact = false } = Astro.props;
+const { project, locale, compact = false, priority = false } = Astro.props;
 const dict = getDictionary(locale);
 const shots = (project.gallery ?? []).map((item) => ({
   ...item,
@@ -24,6 +25,7 @@ const { enlargeShot, closeZoom, zoomIn, zoomOut, galleryAria, prevShot, nextShot
   transition:persist={`gallery-${compact ? "card" : "case"}-${project.slug}`}
   client:visible={{ rootMargin: '280px' }}
   compact={compact}
+  priority={priority}
   shots={shots}
   projectName={project.title}
   labels={{ enlargeShot, closeZoom, zoomIn, zoomOut, galleryAria, prevShot, nextShot, fit, actual, panHint }}

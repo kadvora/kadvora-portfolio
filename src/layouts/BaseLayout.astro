@@ -77,6 +77,14 @@ const personJsonLd = {
 
     <script is:inline>
       (() => {
+        document.documentElement.dataset.js = '1';
+        window.addEventListener(
+          'error',
+          (event) => {
+            if (event.target instanceof HTMLScriptElement) delete document.documentElement.dataset.js;
+          },
+          true,
+        );
         const applyTheme = (theme) => {
           document.documentElement.dataset.theme = theme;
           const meta = document.getElementById('kadvora-theme-color');
@@ -98,7 +106,6 @@ const personJsonLd = {
       })();
     </script>
 
-    <link rel="stylesheet" href="/brand/kadvora-tokens.css" />
     <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <title>{pageTitle}</title>
@@ -144,7 +151,7 @@ const personJsonLd = {
     <Navbar locale={locale} pathname={pathname}>
       <PortfolioAssistant
         transition:persist="portfolio-chat"
-        client:load
+        client:idle
         locale={locale}
         copy={dict.assistant}
         enabled={Astro.locals.settings.chat}

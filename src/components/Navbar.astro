@@ -2,6 +2,10 @@
 import { getDictionary, switchLocalePath } from '@/i18n';
 import { getProjects } from '@/lib/content/loader';
 import type { ActiveLocale } from '@/lib/schemas/content';
+import logoHorizontalDark from '@/assets/generated/kadvora-logo-horizontal-dark.svg?url';
+import logoHorizontalLight from '@/assets/generated/kadvora-logo-horizontal-light.svg?url';
+import markDark from '@/assets/generated/kadvora-mark-dark.svg?url';
+import markLight from '@/assets/generated/kadvora-mark-light.svg?url';
 
 interface Props {
   locale: ActiveLocale;
@@ -28,12 +32,12 @@ const navItems = [
   <div class="page-width flex h-[72px] items-center justify-between gap-1">
     <a href={`/${locale}/`} class="min-w-0">
       <picture class="theme-only-dark align-middle">
-        <source media="(max-width: 364px)" srcset="/brand/kadvora-mark-dark.svg" />
-        <img src="/brand/kadvora-logo-horizontal-dark.svg" alt="Kadvora" width="144" height="40" class="w-10 min-[365px]:w-[clamp(96px,32vw,144px)]" />
+        <source media="(max-width: 364px)" srcset={markDark} />
+        <img src={logoHorizontalDark} alt="Kadvora" width="144" height="40" class="w-10 min-[365px]:w-[clamp(96px,32vw,144px)]" />
       </picture>
       <picture class="theme-only-light align-middle">
-        <source media="(max-width: 364px)" srcset="/brand/kadvora-mark-light.svg" />
-        <img src="/brand/kadvora-logo-horizontal-light.svg" alt="Kadvora" width="144" height="40" class="w-10 min-[365px]:w-[clamp(96px,32vw,144px)]" />
+        <source media="(max-width: 364px)" srcset={markLight} />
+        <img src={logoHorizontalLight} alt="Kadvora" width="144" height="40" class="w-10 min-[365px]:w-[clamp(96px,32vw,144px)]" />
       </picture>
     </a>
 

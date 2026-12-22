@@ -4,6 +4,17 @@ import ExternalLink from './ExternalLink.astro';
 import { getDictionary } from '@/i18n';
 import { getProfile, getProjects } from '@/lib/content/loader';
 import { pickText, type ActiveLocale } from '@/lib/schemas/content';
+import portrait192Avif from '@/assets/generated/portrait-192.avif?url';
+import portrait320Avif from '@/assets/generated/portrait-320.avif?url';
+import portrait460Avif from '@/assets/generated/portrait-460.avif?url';
+import portrait192Webp from '@/assets/generated/portrait-192.webp?url';
+import portrait320Webp from '@/assets/generated/portrait-320.webp?url';
+import portrait460Webp from '@/assets/generated/portrait-460.webp?url';
+import portrait460Jpg from '@/assets/generated/portrait-460.jpg?url';
+import seal320Avif from '@/assets/generated/seal-320.avif?url';
+import seal460Avif from '@/assets/generated/seal-460.avif?url';
+import seal320Webp from '@/assets/generated/seal-320.webp?url';
+import seal460Webp from '@/assets/generated/seal-460.webp?url';
 
 interface Props {
   locale: ActiveLocale;
@@ -18,6 +29,8 @@ const [firstName, ...surnames] = profile.fullName.split(' ');
 const languageSummary = profile.languages
   .map((language) => pickText(language.name, locale) + ' ' + pickText(language.levelShort, locale))
   .join(', ');
+const defaultPortrait = profile.avatarSrc === '/images/profile/alberto-brunet-llinas.jpg';
+const portraitSizes = '(max-width: 760px) 26vw, (min-height: 1050px) 432px, 320px';
 ---
 
 <section class="hero page-width" aria-labelledby="name">
@@ -38,7 +51,7 @@ const languageSummary = profile.languages
     <ul class="facts">
       <li class="place"><MapPin size={16} aria-hidden="true" />{pickText(profile.location, locale)}</li>
       <li class="languages">
-        <a href="#languages" class="hover:underline" aria-label={dict.background.languagesSubheading + ' · ' + languageSummary}>
+        <a href="#languages" class="hover:underline">
           <Languages size={17} aria-hidden="true" />
           {profile.languages.map((language) => (
             <span class="language">
@@ -46,6 +59,7 @@ const languageSummary = profile.languages
               <span class:list={['level', { proficiency: language.code === 'en' }]}>{' '}{pickText(language.levelShort, locale)}</span>
             </span>
           ))}
+          <span class="sr-only">{' (' + dict.background.languagesSubheading + ': ' + languageSummary + ')'}</span>
         </a>
       </li>
       {(jobs || freelance) && <li class="available">
@@ -68,10 +82,30 @@ const languageSummary = profile.languages
     >
       <span class="turn">
         <span class="face front">
-          <img src={profile.avatarSrc} width="460" height="460" alt={pickText(profile.avatarAlt, locale)} fetchpriority="high" />
+          {defaultPortrait ? (
+            <picture>
+              <source
+                type="image/avif"
+                srcset={`${portrait192Avif} 192w, ${portrait320Avif} 320w, ${portrait460Avif} 460w`}
+                sizes={portraitSizes}
+              />
+              <source
+                type="image/webp"
+                srcset={`${portrait192Webp} 192w, ${portrait320Webp} 320w, ${portrait460Webp} 460w`}
+                sizes={portraitSizes}
+              />
+              <img src={portrait460Jpg} width="460" height="460" alt={pickText(profile.avatarAlt, locale)} fetchpriority="high" />
+            </picture>
+          ) : (
+            <img src={profile.avatarSrc} width="460" height="460" alt={pickText(profile.avatarAlt, locale)} fetchpriority="high" />
+          )}
         </span>
         <span class="face back">
-          <img src="/brand/kadvora-seal.webp" width="760" height="760" alt="Kadvora" decoding="async" fetchpriority="low" />
+          <picture>
+            <source type="image/avif" srcset={`${seal320Avif} 320w, ${seal460Avif} 460w`} sizes={portraitSizes} />
+            <source type="image/webp" srcset={`${seal320Webp} 320w, ${seal460Webp} 460w`} sizes={portraitSizes} />
+            <img src={seal460Webp} width="460" height="460" alt="Kadvora" loading="lazy" decoding="async" fetchpriority="low" />
+          </picture>
         </span>
       </span>
       <span class="turn-hint" aria-hidden="true">
@@ -217,6 +251,7 @@ const languageSummary = profile.languages
     backface-visibility: hidden;
     background: var(--kadvora-graphite);
   }
+  .face picture { display: block; width: 100%; height: 100%; }
   .face img { width: 100%; height: 100%; object-fit: cover; }
   .back { transform: rotateY(180deg); }
   .turn-hint {

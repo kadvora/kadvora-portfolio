@@ -43,18 +43,19 @@ const inDevelopment = projects.filter((project) => project.stage === 'developmen
         </div>
         {layout === 'carousel' && <span class="sr-only" aria-live="polite" aria-atomic="true" data-status />}
         <div class="published" data-track data-navigate={dict.projects.navigate}>
-          {published.map((project) => {
+          {published.map((project, index) => {
             const href = `/${locale}/projects/${project.slug}/`;
             return (
               <div data-slide data-name={project.title}>
                 <article data-has-media={Boolean(project.gallery?.length || project.coverImage) || undefined}>
                   <div class="project-media">
                     {project.gallery && project.gallery.length > 0 ? (
-                      <Gallery project={project} locale={locale} compact />
+                      <Gallery project={project} locale={locale} compact priority={index === 0} />
                     ) : project.coverImage && (
                       <a href={href}>
                         <img data-cover class="aspect-[16/10] w-full rounded-xl object-cover" src={project.coverImage}
-                          alt={project.coverAlt ? pickText(project.coverAlt, locale) : project.title} loading="lazy" />
+                          alt={project.coverAlt ? pickText(project.coverAlt, locale) : project.title}
+                          loading={index === 0 ? 'eager' : 'lazy'} fetchpriority={index === 0 ? 'high' : undefined} />
                       </a>
                     )}
                   </div>
@@ -66,8 +67,8 @@ const inDevelopment = projects.filter((project) => project.stage === 'developmen
                     <p class="mt-3 max-w-[57ch] text-[var(--fg-muted)]">{pickText(project.summary, locale)}</p>
                     <div class="case-actions mt-auto flex flex-wrap items-center gap-x-6 gap-y-1 pt-4">
                       <a class="text-link case-link" href={href}>{dict.projects.caseStudyCta}<ArrowRight size={16} aria-hidden="true" /></a>
-                      {project.stage === 'published' && project.demoUrl && <ExternalLink locale={locale} href={project.demoUrl}>{dict.projects.liveDemoCta}</ExternalLink>}
-                      {project.stage === 'published' && project.repoUrl && <ExternalLink locale={locale} href={project.repoUrl}>GitHub</ExternalLink>}
+                      {project.stage === 'published' && project.demoUrl && <ExternalLink locale={locale} href={project.demoUrl} context={project.title}>{dict.projects.liveDemoCta}</ExternalLink>}
+                      {project.stage === 'published' && project.repoUrl && <ExternalLink locale={locale} href={project.repoUrl} context={project.title}>GitHub</ExternalLink>}
                     </div>
                   </div>
                 </article>
@@ -170,6 +171,20 @@ const inDevelopment = projects.filter((project) => project.stage === 'developmen
   [data-layout="carousel"] article h3 { margin-top: .65rem; }
   .case-link { color: var(--accent-text); }
 
+  @layer base {
+    :global(html[data-js]) [data-layout="carousel"] .project-controls[hidden] {
+      display: flex !important;
+    }
+  }
+
+  :global(html[data-js]) [data-layout="carousel"] .project-controls[hidden] {
+    align-items: center;
+    gap: .75rem;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  :global(html[data-js]) [data-layout="carousel"] .published,
   [data-ready][data-layout="carousel"] .published {
     --card-width: 56cqw;
     position: relative;
@@ -185,12 +200,17 @@ const inDevelopment = projects.filter((project) => project.stage === 'developmen
   }
   [data-ready][data-layout="carousel"] .published:not(:has(dialog[open])) { touch-action: pan-y pinch-zoom; }
   [data-ready][data-layout="carousel"] .published:focus-visible { outline-offset: 4px; }
+  :global(html[data-js]) [data-layout="carousel"] [data-slide],
   [data-ready][data-layout="carousel"] [data-slide] {
     grid-area: 1 / 1;
     width: var(--card-width);
     min-width: 0;
     transform-origin: 50% calc(var(--card-width) * .3125);
     align-self: start;
+  }
+  :global(html[data-js]) [data-layout="carousel"]:not([data-ready]) [data-slide]:nth-child(n + 2) {
+    visibility: hidden;
+    pointer-events: none;
   }
   [data-ready][data-layout="carousel"] [data-slide]:not([data-current]) { cursor: pointer; }
   [data-ready][data-layout="carousel"] [data-slide]:not([data-current]) article { pointer-events: none; }
@@ -203,6 +223,7 @@ const inDevelopment = projects.filter((project) => project.stage === 'developmen
   [data-ready][data-layout="carousel"] .published :global(.gallery-preview img) { -webkit-user-drag: none; }
   [data-ready][data-layout="carousel"] .published :global(.gallery-preview) { touch-action: pan-y pinch-zoom; }
   @media (min-width: 761px) {
+    :global(html[data-js]) [data-layout="carousel"] .published,
     [data-ready][data-layout="carousel"] .published {
       mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
     }
@@ -212,24 +233,29 @@ const inDevelopment = projects.filter((project) => project.stage === 'developmen
     .case-actions { padding-top: .5rem; }
   }
   @media (min-width: 1041px) and (max-height: 820px) {
+    :global(html[data-js]) [data-layout="carousel"] .published,
     [data-ready][data-layout="carousel"] .published { --card-width: clamp(42cqw, 66svh, 56cqw); }
     #projects .page-width { padding-top: 1.75rem; }
     .project-header { margin-bottom: 1rem; }
   }
   @media (max-width: 1040px) {
     .project-header { gap: .65rem; }
+    :global(html[data-js]) [data-layout="carousel"] .project-controls[hidden],
     .project-controls:not([hidden]) { margin-left: auto; }
   }
   @media (max-width: 760px) {
     .project-header { margin-bottom: 1rem; }
     .project-controls button { flex-shrink: 0; }
+    :global(html[data-js]) [data-layout="carousel"] .project-controls[hidden],
     .project-controls:not([hidden]) { gap: .25rem; }
+    :global(html[data-js]) [data-layout="carousel"] .published,
     [data-ready][data-layout="carousel"] .published {
       --card-width: 81cqw;
       margin-inline: -6.818%;
     }
   }
   @media (max-width: 355px) {
+    :global(html[data-js]) [data-layout="carousel"] .project-controls[hidden],
     .project-controls:not([hidden]) { gap: 0; }
   }
   .preview {

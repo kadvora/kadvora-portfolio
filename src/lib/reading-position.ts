@@ -47,7 +47,14 @@ export function setupLanguageSwitch() {
     const position = saved;
     saved = undefined;
     const root = document.querySelector<HTMLElement>('[data-project-carousel]');
-    if (root) attachCarousel(root, position?.project ?? lastProject, page.signal);
+    if (root) {
+      try {
+        attachCarousel(root, position?.project ?? lastProject, page.signal);
+      } catch {
+        root.removeAttribute('data-ready');
+        delete document.documentElement.dataset.js;
+      }
+    }
     document.querySelectorAll<HTMLButtonElement>(experienceToggle).forEach((button) => {
       button.hidden = false;
       const expanded = position?.expanded?.includes(button.getAttribute('aria-controls'));
@@ -116,6 +123,7 @@ export function setupLanguageSwitch() {
     document.querySelectorAll('astro-island[ssr][data-astro-transition-persist]').forEach((island) => {
       island.removeAttribute('data-astro-transition-persist');
     });
+    next.documentElement.dataset.js = '1';
     next.documentElement.dataset.theme = document.documentElement.dataset.theme;
     const meta = next.querySelector<HTMLMetaElement>('#kadvora-theme-color');
     if (meta) meta.content = document.querySelector<HTMLMetaElement>('#kadvora-theme-color')!.content;

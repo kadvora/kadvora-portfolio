@@ -12,6 +12,8 @@
 !private-assets/images/projects/
 !private-assets/images/projects/**
 private-assets/images/projects/**/*-preview-*.*
+public/brand/kadvora-seal.webp
+src/assets/generated/
 !scripts/
 !scripts/serve.mjs
 !scripts/project-images.mjs

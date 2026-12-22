@@ -18,6 +18,9 @@ export default defineConfig({
     ],
   },
   output: 'static',
+  build: {
+    inlineStylesheets: 'always',
+  },
   devToolbar: { enabled: false },
   adapter: node({
     mode: 'middleware',
@@ -42,6 +45,9 @@ export default defineConfig({
     routing: 'manual',
   },
   vite: {
+    build: {
+      assetsInlineLimit: 0,
+    },
     plugins: [tailwindcss()],
     optimizeDeps: { include: ['zod','lucide-react'] },
     server: {
