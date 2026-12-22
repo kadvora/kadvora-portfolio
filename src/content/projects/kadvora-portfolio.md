@@ -83,6 +83,7 @@ gallery:
       es: Portada de Kadvora en inglés y modo oscuro con el perfil de Alberto Brunet Llinas.
       en: Kadvora homepage in English, showing Alberto Brunet Llinas’s profile in dark mode.
   - id: assistant
+    zoomStart: 0.51
     src: /images/projects/kadvora-portfolio/assistant.png
     width: 1440
     height: 900
