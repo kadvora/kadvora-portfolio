@@ -363,6 +363,19 @@ try {
   await viewer.locator('img[src$="/executive-report.png"]').waitFor();
   await checkFit('executive-report.png');
   await page.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'hidden' });
+  // Reopen a cached screenshot. It can paint before the first resize callback.
+  await page.locator('.gallery [role=tab]').first().click();
+  const firstFrameFits = await preview.evaluate((button) => new Promise((resolve) => {
+    button.click();
+    requestAnimationFrame(() => {
+      const frame = document.querySelector('.viewer-image');
+      resolve(Boolean(frame && frame.scrollWidth <= frame.clientWidth && frame.scrollHeight <= frame.clientHeight));
+    });
+  }));
+  assert.equal(firstFrameFits, true);
+  await checkFit('dashboard.png');
+  await page.keyboard.press('Escape');
   await page.goto(url + '/es/projects/kadvora-portfolio/');
   await preview.scrollIntoViewIfNeeded();
   const isLight = async () => (await page.locator('html').getAttribute('data-theme')) === 'light';
