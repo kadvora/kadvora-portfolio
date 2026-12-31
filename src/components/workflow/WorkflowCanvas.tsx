@@ -347,7 +347,7 @@ export function WorkflowCanvas({
               )
             }
             aria-label={copy.zoomOut}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <ZoomOut size={15} aria-hidden={true} />
           </button>
@@ -368,7 +368,7 @@ export function WorkflowCanvas({
               );
             }}
             aria-label={copy.resetZoom}
-            className="inline-flex h-9 min-w-[3.4rem] items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex h-9 min-w-[3.4rem] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2 font-mono text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             {zoomPercent}%
           </button>
@@ -387,7 +387,7 @@ export function WorkflowCanvas({
               )
             }
             aria-label={copy.zoomIn}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <ZoomIn size={15} aria-hidden={true} />
           </button>
@@ -396,7 +396,7 @@ export function WorkflowCanvas({
             onClick={() => setCamera(computeFitCamera(viewport, layout, CAMERA_MARGIN))}
             aria-label={copy.fitView}
             title={copy.fitView}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <Scan size={15} aria-hidden={true} />
           </button>
@@ -406,7 +406,7 @@ export function WorkflowCanvas({
             onClick={onToggleExpanded}
             aria-label={expanded ? copy.collapseMap : copy.expandMap}
             title={expanded ? copy.collapseMap : copy.expandMap}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             {expanded ? (
               <Minimize2 size={15} aria-hidden={true} />
@@ -420,7 +420,7 @@ export function WorkflowCanvas({
               onClick={onToggleInspector}
               aria-label={inspectorOpen ? copy.hideInspector : copy.showInspector}
               title={inspectorOpen ? copy.hideInspector : copy.showInspector}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               {inspectorOpen ? (
                 <PanelRightClose size={15} aria-hidden={true} />
@@ -524,23 +524,27 @@ export function WorkflowCanvas({
                     top: `${zone.y}px`,
                     width: `${zone.width}px`,
                     height: `${zone.height}px`,
-                    opacity: zoneNodesActive ? 1 : zoneNodesVisited ? 0.85 : 0.62,
                   }}
                 >
                   <div className="flex items-center gap-1.5">
                     <span
                       className="font-mono text-[11px] font-bold"
-                      style={{ color: zoneNodesActive ? 'var(--accent-text)' : `var(${zone.colorToken})` }}
+                      style={{ color: zoneNodesActive ? 'var(--accent-text)' : 'var(--fg-muted)' }}
                     >
                       {String(zone.order).padStart(2, '0')}
                     </span>
                     <ZoneIcon
                       size={14}
                       aria-hidden={true}
-                      className="shrink-0 text-[var(--fg-muted)]"
+                      className={zoneNodesActive ? 'shrink-0 text-[var(--accent-text)]' : 'shrink-0 text-[var(--fg-muted)]'}
                     />
                   </div>
-                  <span className="mt-1 font-display text-xs font-bold leading-tight text-[var(--fg)]">
+                  <span
+                    className={[
+                      'mt-1 font-display text-xs leading-tight',
+                      zoneNodesActive ? 'font-bold text-[var(--fg)]' : 'font-semibold text-[var(--fg)]',
+                    ].join(' ')}
+                  >
                     {zone.label[locale]}
                   </span>
                   <span className="mt-0.5 text-[10px] leading-snug text-[var(--fg-muted)]">
@@ -561,7 +565,7 @@ export function WorkflowCanvas({
           >
             <defs>
               <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
-                <feGaussianBlur stdDeviation="2.6" result="blur" />
+                <feGaussianBlur stdDeviation="1.4" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
                   <feMergeNode in="SourceGraphic" />
@@ -597,17 +601,17 @@ export function WorkflowCanvas({
                 ? isSelected
                   ? 1
                   : isRelSelected
-                    ? 0.92
-                    : 0.2
+                    ? 0.94
+                    : 0.34
                 : isStepActive
                   ? 1
                   : isVisited
-                    ? 0.56
+                    ? 0.82
                     : isScenarioHighlight
-                      ? 0.36
-                      : 0.22;
+                      ? 0.56
+                      : 0.42;
 
-              const strokeWidth = isSelected ? 3.5 : isEmphasized ? 3 : isVisited ? 2.2 : 1.5;
+              const strokeWidth = isSelected ? 3.5 : isEmphasized ? 2.9 : isVisited ? 2.1 : 1.5;
               const dashArray =
                 edge.kind === 'human-gate'
                   ? '8 5'
@@ -635,14 +639,14 @@ export function WorkflowCanvas({
                     : '0s';
 
               return (
-                <g key={edge.id} style={{ opacity, transition: reducedMotion ? 'none' : 'opacity 260ms ease' }}>
+                <g key={edge.id} style={{ opacity, transition: reducedMotion ? 'none' : 'opacity 240ms ease' }}>
                   {/* Soft luminous semantic glow under active or selected routes */}
                   {isEmphasized && (
                     <path
                       d={edge.path}
                       fill="none"
                       stroke={palette.glow}
-                      strokeWidth={isSelected ? 10 : 8}
+                      strokeWidth={isSelected ? 8.5 : 7}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -654,8 +658,8 @@ export function WorkflowCanvas({
                       d={edge.path}
                       fill="none"
                       stroke={strokeColor}
-                      strokeWidth={strokeWidth + 4.5}
-                      strokeOpacity={isEmphasized ? 0.26 : 0.12}
+                      strokeWidth={strokeWidth + 4}
+                      strokeOpacity={isEmphasized ? 0.14 : 0.08}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -681,7 +685,7 @@ export function WorkflowCanvas({
                       fill="none"
                       stroke={palette.stroke}
                       strokeOpacity={0.85}
-                      strokeWidth={strokeWidth + 1}
+                      strokeWidth={strokeWidth + 0.8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       className="workflow-edge-draw"
@@ -694,18 +698,24 @@ export function WorkflowCanvas({
                       d={edge.path}
                       fill="none"
                       stroke="var(--workflow-packet-core)"
-                      strokeOpacity={edge.kind === 'human-gate' ? 0.62 : 0.78}
-                      strokeWidth={2.2}
+                      strokeOpacity={edge.kind === 'human-gate' ? 0.68 : 0.78}
+                      strokeWidth={2}
                       strokeDasharray={edge.kind === 'human-gate' ? '6 16' : '10 14'}
                       strokeLinecap="round"
                       className={playing ? 'workflow-edge-pulse-playing' : 'workflow-edge-pulse'}
                     />
                   )}
 
-                  {/* Traveling luminous comet packet showing unambiguous from -> to flow */}
+                  {/* Traveling luminous comet packet (hidden until packetBegin so no orphan dot sits at 0,0) */}
                   {showFlowMotion && (
-                    <g filter={`url(#${glowFilterId})`}>
-                      <circle r="8.5" fill={palette.stroke} fillOpacity="0.35">
+                    <g
+                      filter={`url(#${glowFilterId})`}
+                      visibility={packetBegin === '0s' ? 'visible' : 'hidden'}
+                    >
+                      {packetBegin !== '0s' && (
+                        <set attributeName="visibility" to="visible" begin={packetBegin} />
+                      )}
+                      <circle r="7.5" fill={palette.stroke} fillOpacity="0.24">
                         <animateMotion
                           dur={packetDuration}
                           begin={packetBegin}
@@ -717,7 +727,7 @@ export function WorkflowCanvas({
                         />
                       </circle>
                       <circle
-                        r="4.4"
+                        r="4.2"
                         fill="var(--workflow-packet-core)"
                         stroke={palette.stroke}
                         strokeWidth="2"
@@ -790,28 +800,21 @@ export function WorkflowCanvas({
                   borderColor: isSelected || isEmphasized || isVisited ? palette.stroke : undefined,
                   backgroundColor: isSelected ? palette.stroke : undefined,
                   color: isSelected
-                    ? 'var(--bg)'
+                    ? 'var(--accent-fg)'
                     : isEmphasized
                       ? palette.text
                       : isVisited
                         ? 'var(--fg)'
                         : undefined,
-                  boxShadow: isEmphasized ? `0 2px 10px -2px ${palette.glow}` : undefined,
-                  opacity: selection
-                    ? isSelected || isRelSelected
-                      ? 1
-                      : 0.36
-                    : isStepActive
-                      ? 1
-                      : isVisited
-                        ? 0.85
-                        : 0.58,
+                  boxShadow: isEmphasized ? `0 2px 8px -2px ${palette.glow}` : undefined,
                 }}
                 className={[
-                  'absolute z-10 inline-flex min-h-5 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold leading-none whitespace-nowrap transition-all duration-200',
+                  'absolute z-10 inline-flex min-h-5 items-center gap-0.5 rounded-full border px-1.5 py-0.5 font-mono text-[10px] leading-none whitespace-nowrap transition-colors duration-200',
                   isSelected
-                    ? 'shadow-md'
-                    : 'border-[var(--border-strong)] bg-[var(--surface)]/95 text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]',
+                    ? 'font-bold shadow-md'
+                    : isEmphasized
+                      ? 'bg-[var(--surface)] font-semibold'
+                      : 'border-[var(--border-strong)] bg-[var(--elevated)] font-medium text-[var(--fg-muted)] hover:border-[var(--accent)] hover:bg-[var(--surface)] hover:text-[var(--fg)]',
                 ].join(' ')}
               >
                 {edge.kind === 'human-gate' && (
@@ -857,23 +860,24 @@ export function WorkflowCanvas({
                   top: `${node.y}px`,
                   width: `${node.width}px`,
                   height: `${node.height}px`,
-                  opacity: dimmed ? 0.46 : isVisited && !selection ? 0.86 : 1,
                   boxShadow:
                     isSelected || isFocusNode
-                      ? '0 0 0 1px var(--accent), 0 10px 28px -8px var(--workflow-glow)'
+                      ? '0 0 0 1px var(--accent), 0 8px 22px -8px var(--workflow-glow)'
                       : undefined,
                 }}
                 className={[
-                  'absolute z-20 flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-300 hover:!opacity-100',
+                  'absolute z-20 flex flex-col justify-between rounded-xl border p-3 text-left transition-colors duration-200',
                   isSelected
                     ? 'border-[var(--accent)] bg-[var(--surface)] ring-2 ring-[var(--accent)]'
                     : isFocusNode
                       ? 'border-[var(--accent)] bg-[var(--surface)] ring-1 ring-[var(--accent)]'
                       : isStepActive
-                        ? 'border-[var(--accent-border)] bg-[var(--surface)] hover:border-[var(--accent)]'
+                        ? 'border-[var(--accent)] bg-[var(--surface)]'
                         : isVisited
                           ? 'border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent)]'
-                          : 'border-[var(--border)] bg-[var(--elevated)] hover:border-[var(--border-strong)]',
+                          : dimmed
+                            ? 'border-[var(--border-strong)] bg-[var(--elevated)] hover:border-[var(--accent)] hover:bg-[var(--surface)]'
+                            : 'border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent)]',
                 ].join(' ')}
               >
                 {/* Pulsing ember beacon on active focus node */}

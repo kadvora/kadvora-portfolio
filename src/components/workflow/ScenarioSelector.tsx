@@ -167,7 +167,7 @@ export function ScenarioSelector({
           id={listId}
           role="listbox"
           aria-labelledby={labelId}
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--elevated)] p-1.5 shadow-[var(--shadow-floating)]"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-[min(60dvh,320px)] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--elevated)] p-1.5 shadow-[var(--shadow-floating)]"
         >
           {scenarios.map((scenario, idx) => {
             const isSelected = scenario.id === activeId;
@@ -186,7 +186,7 @@ export function ScenarioSelector({
                 className={[
                   'flex min-h-11 cursor-pointer items-start justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
                   isActive
-                    ? 'bg-[var(--accent-tint)] text-[var(--fg)] ring-1 ring-[var(--accent-border)]'
+                    ? 'bg-[var(--accent-tint)] text-[var(--fg)] ring-2 ring-[var(--accent)]'
                     : 'text-[var(--fg)] hover:bg-[var(--surface)]',
                 ].join(' ')}
               >

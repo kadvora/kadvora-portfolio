@@ -417,7 +417,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
           state.view === 'map'
             ? expanded
               ? 'flex-row'
-              : 'min-h-[580px] flex-row lg:h-[min(700px,78svh)]'
+              : 'flex-row lg:h-[clamp(560px,calc(100svh-240px),680px)] lg:flex-none lg:overflow-hidden'
             : 'flex-col',
         ].join(' ')}
       >
@@ -588,7 +588,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
           <div
             role="group"
             aria-label={copy.speedLabel}
-            className="ml-1 inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] p-0.5"
+            className="ml-1 inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-0.5"
           >
             {SPEED_OPTIONS.map((opt) => {
               const active = opt.id === speed;
@@ -599,9 +599,9 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
                   aria-pressed={active}
                   onClick={() => setSpeed(opt.id)}
                   className={[
-                    'inline-flex h-9 items-center justify-center rounded-lg px-2 font-mono text-[11px] font-semibold transition-colors',
+                    'inline-flex min-h-10 items-center justify-center rounded-lg px-2.5 font-mono text-xs font-semibold transition-colors',
                     active
-                      ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                      ? 'bg-[var(--accent-tint)] text-[var(--accent-text)] ring-1 ring-[var(--accent)]'
                       : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
                   ].join(' ')}
                 >
@@ -615,8 +615,11 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
           </span>
         </div>
 
-        {/* Selectable step index */}
-        <nav aria-label={copy.stepIndexLabel} className="flex flex-wrap items-center gap-1">
+        {/* Selectable step index (clean 5x2 grid on narrow mobile, inline row on desktop) */}
+        <nav
+          aria-label={copy.stepIndexLabel}
+          className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-1"
+        >
           {tour.map((item, idx) => {
             const active = item.id === step.id;
             return (
@@ -628,10 +631,10 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
                 title={`${idx + 1}. ${item.title[locale]}`}
                 onClick={() => dispatch({ type: 'go-to-step', stepId: item.id })}
                 className={[
-                  'inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition-colors',
+                  'inline-flex min-h-11 min-w-10 items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition-colors sm:min-h-9 sm:min-w-9',
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
-                    : 'border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]',
+                    : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]',
                 ].join(' ')}
               >
                 {idx + 1}

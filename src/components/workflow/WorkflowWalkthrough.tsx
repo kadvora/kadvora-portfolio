@@ -273,7 +273,7 @@ export function WorkflowWalkthrough({
           <button
             type="button"
             onClick={onOpenStepDetails}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--accent-border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[var(--accent)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--elevated)]"
           >
             {copy.viewDetails}
           </button>
@@ -286,8 +286,11 @@ export function WorkflowWalkthrough({
       {/* Full visible graph explorer for elements outside current step */}
       <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[var(--fg)] hover:text-[var(--accent-text)]">
-          <span>
-            {copy.allElementsHeading} ({scenario.visibleNodeIds.length} · {scenario.visibleEdgeIds.length})
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>{copy.allElementsHeading}</span>
+            <span className="whitespace-nowrap font-mono text-xs font-medium text-[var(--fg-muted)]">
+              ({scenario.visibleNodeIds.length} · {scenario.visibleEdgeIds.length})
+            </span>
           </span>
           <ChevronDown size={16} aria-hidden={true} className="shrink-0 text-[var(--accent-text)]" />
         </summary>

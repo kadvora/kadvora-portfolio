@@ -39,8 +39,8 @@ const zoneEntryStep: Record<string, string> = {
 
 const planeAccents = [
   { color: 'var(--wf-boundary-text)', border: 'var(--wf-boundary)' },
+  { color: 'var(--wf-boundary-alt-text)', border: 'var(--wf-boundary-alt)' },
   { color: 'var(--wf-human-text)', border: 'var(--wf-human)' },
-  { color: 'var(--wf-auto-text)', border: 'var(--wf-auto)' },
 ];
 ---
 
@@ -59,14 +59,14 @@ const planeAccents = [
       <div class="flex flex-wrap items-center gap-3 lg:justify-end">
         <a
           href={`/${locale}/workflow/`}
-          class="btn-accent inline-flex min-h-12 items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+          class="btn-accent inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold sm:w-auto"
         >
           {copy.primaryCta}
           <ArrowRight size={17} aria-hidden="true" />
         </a>
         <a
           href={`/${locale}/workflow/?scenario=release`}
-          class="btn-secondary inline-flex min-h-12 items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+          class="btn-secondary inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold sm:w-auto"
         >
           {copy.technicalCta}
         </a>
@@ -78,7 +78,7 @@ const planeAccents = [
       aria-label={workflow.meta.title[locale]}
       class="mt-8 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"
     >
-      {workflow.zones.map((zone, index) => {
+      {workflow.zones.map((zone) => {
         const Icon = zoneIcons[zone.icon as keyof typeof zoneIcons] ?? ShieldCheck;
         const stepParam = zoneEntryStep[zone.id];
         const href = stepParam ? `/${locale}/workflow/?step=${stepParam}` : `/${locale}/workflow/`;
@@ -86,7 +86,7 @@ const planeAccents = [
           <li data-reading-anchor class="relative">
             <a
               href={href}
-              class="group flex h-full items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 transition-colors hover:border-[var(--accent)] hover:bg-[var(--elevated)] lg:flex-col lg:items-start lg:gap-2"
+              class="group flex h-full items-center gap-3 rounded-xl border border-[var(--border-strong)]/60 bg-[var(--elevated)]/70 px-3.5 py-3 transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] lg:flex-col lg:items-start lg:gap-2"
             >
               <div class="flex w-auto shrink-0 items-center gap-2 lg:w-full lg:justify-between">
                 <span class="font-mono text-xs font-bold text-[var(--accent-text)]">
@@ -106,13 +106,11 @@ const planeAccents = [
                   {zone.meta[locale]}
                 </span>
               </div>
-              {index < workflow.zones.length - 1 && (
-                <ArrowRight
-                  size={14}
-                  aria-hidden="true"
-                  className="shrink-0 text-[var(--fg-muted)] lg:hidden"
-                />
-              )}
+              <ArrowRight
+                size={14}
+                aria-hidden="true"
+                className="shrink-0 text-[var(--accent-text)] lg:hidden"
+              />
             </a>
           </li>
         );
