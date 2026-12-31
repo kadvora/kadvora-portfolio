@@ -1,5 +1,14 @@
 ---
-import { ArrowRight, Cloud, Compass, GitPullRequest, Monitor, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Cloud,
+  Compass,
+  GitPullRequest,
+  Lock,
+  Monitor,
+  ShieldCheck,
+} from 'lucide-react';
 import { getDictionary } from '@/i18n';
 import { getWorkflowData } from '@/lib/workflow/schema';
 import type { ActiveLocale } from '@/lib/schemas/content';
@@ -19,17 +28,31 @@ const zoneIcons = {
   ShieldCheck,
   Cloud,
 } as const;
+
+const zoneEntryStep: Record<string, string> = {
+  intent: 'define',
+  lab: 'isolate',
+  quality: 'inspect',
+  control: 'compare',
+  production: 'deliver',
+};
+
+const planeAccents = [
+  { color: 'var(--wf-boundary-text)', border: 'var(--wf-boundary)' },
+  { color: 'var(--wf-human-text)', border: 'var(--wf-human)' },
+  { color: 'var(--wf-auto-text)', border: 'var(--wf-auto)' },
+];
 ---
 
 <section id="workflow" class="border-t border-[var(--border)] bg-[var(--bg)]">
   <div class="page-width py-14 sm:py-20">
-    <div class="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+    <div class="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
       <div>
         <p class="font-mono text-xs font-semibold tracking-wider text-[var(--accent-text)] uppercase">
           {copy.eyebrow}
         </p>
         <h2 class="section-title mt-2.5">{copy.teaserHeading}</h2>
-        <p class="mt-4 max-w-[60ch] text-base leading-relaxed text-[var(--fg-muted)]">
+        <p class="mt-3.5 max-w-[54ch] text-base leading-relaxed text-[var(--fg-muted)]">
           {copy.teaserLead}
         </p>
       </div>
@@ -50,73 +73,97 @@ const zoneIcons = {
       </div>
     </div>
 
-    {/* 5-zone schematic strip (pure HTML/CSS, zero client JS hydrated on homepage) */}
+    {/* Compact connected 5-stage pipeline rail (each stage links directly to its step) */}
     <ol
       aria-label={workflow.meta.title[locale]}
-      class="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+      class="mt-8 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"
     >
-      {workflow.zones.map((zone) => {
+      {workflow.zones.map((zone, index) => {
         const Icon = zoneIcons[zone.icon as keyof typeof zoneIcons] ?? ShieldCheck;
-        const zoneNodes = workflow.nodes.filter((n) => n.zoneId === zone.id);
+        const stepParam = zoneEntryStep[zone.id];
+        const href = stepParam ? `/${locale}/workflow/?step=${stepParam}` : `/${locale}/workflow/`;
         return (
-          <li
-            data-reading-anchor
-            class="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
-          >
-            <div>
-              <div class="flex items-center justify-between gap-2">
+          <li data-reading-anchor class="relative">
+            <a
+              href={href}
+              class="group flex h-full items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 transition-colors hover:border-[var(--accent)] hover:bg-[var(--elevated)] lg:flex-col lg:items-start lg:gap-2"
+            >
+              <div class="flex w-auto shrink-0 items-center gap-2 lg:w-full lg:justify-between">
                 <span class="font-mono text-xs font-bold text-[var(--accent-text)]">
                   {String(zone.order).padStart(2, '0')}
                 </span>
-                <Icon size={16} aria-hidden="true" className="text-[var(--fg-muted)]" />
+                <Icon
+                  size={15}
+                  aria-hidden="true"
+                  className="text-[var(--fg-muted)] transition-colors group-hover:text-[var(--accent-text)]"
+                />
               </div>
-              <h3 class="mt-2 font-display text-base font-bold text-[var(--fg)]">
-                {zone.label[locale]}
-              </h3>
-              <p class="mt-0.5 text-xs text-[var(--fg-muted)]">{zone.meta[locale]}</p>
-            </div>
-            <ul class="mt-3 flex flex-wrap gap-1 border-t border-[var(--border)] pt-3">
-              {zoneNodes.map((node) => (
-                <li class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
-                  {node.title[locale]}
-                </li>
-              ))}
-            </ul>
+              <div class="min-w-0 flex-1">
+                <span class="block font-display text-sm font-bold leading-snug text-[var(--fg)] group-hover:text-[var(--accent-text)]">
+                  {zone.label[locale]}
+                </span>
+                <span class="mt-0.5 block text-xs leading-snug text-[var(--fg-muted)]">
+                  {zone.meta[locale]}
+                </span>
+              </div>
+              {index < workflow.zones.length - 1 && (
+                <ArrowRight
+                  size={14}
+                  aria-hidden="true"
+                  className="shrink-0 text-[var(--fg-muted)] lg:hidden"
+                />
+              )}
+            </a>
           </li>
         );
       })}
     </ol>
 
-    {/* 3 trust planes summary */}
-    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-      {copy.planes.map((plane) => (
-        <article
-          data-reading-anchor
-          class="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
-        >
-          <h3 class="font-display text-lg font-bold text-[var(--fg)]">{plane.title}</h3>
-          <dl class="space-y-2 text-sm">
-            <div>
-              <dt class="font-mono text-[11px] font-semibold text-[var(--accent-text)] uppercase">
-                {copy.planeCanLabel}
-              </dt>
-              <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.can}</dd>
-            </div>
-            <div>
-              <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
-                {copy.planeOutLabel}
-              </dt>
-              <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.out}</dd>
-            </div>
-            <div>
-              <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
-                {copy.planeEvidenceLabel}
-              </dt>
-              <dd class="mt-0.5 leading-relaxed text-[var(--fg)]">{plane.evidence}</dd>
-            </div>
-          </dl>
-        </article>
-      ))}
+    {/* Three airy, high-signal trust-boundary cards */}
+    <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {copy.teaserPlanes.map((plane, idx) => {
+        const accent = planeAccents[idx] ?? planeAccents[0];
+        return (
+          <article
+            data-reading-anchor
+            class="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+          >
+            <h3
+              class="border-l-2 pl-3 font-display text-base font-bold leading-snug text-[var(--fg)]"
+              style={`border-color: ${accent.border}`}
+            >
+              {plane.title}
+            </h3>
+            <dl class="space-y-3 text-sm">
+              <div class="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg)]"
+                  style={`color: ${accent.color}`}
+                >
+                  <Check size={12} />
+                </span>
+                <div class="min-w-0">
+                  <dt class="sr-only">{copy.teaserCanLabel}</dt>
+                  <dd class="leading-relaxed text-[var(--fg)]">{plane.can}</dd>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--fg-muted)]"
+                >
+                  <Lock size={11} />
+                </span>
+                <div class="min-w-0">
+                  <dt class="sr-only">{copy.teaserLimitLabel}</dt>
+                  <dd class="leading-relaxed text-[var(--fg-muted)]">{plane.limit}</dd>
+                </div>
+              </div>
+            </dl>
+          </article>
+        );
+      })}
     </div>
   </div>
 </section>

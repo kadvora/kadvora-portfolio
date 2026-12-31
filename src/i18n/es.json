@@ -86,9 +86,28 @@
     "metaDescription": "Cómo Alberto Brunet Llinas trabaja con agentes de IA, limita permisos, revisa cambios y decide qué versión llega a producción con Kadvora Forge.",
     "eyebrow": "Cómo trabajo con agentes de IA",
     "teaserHeading": "¿Qué pasa entre una prueba que pasa y un cambio en producción?",
-    "teaserLead": "Sigue una versión desde el primer boceto hasta la revisión que recibe tráfico. Abre cualquier flecha en el simulador interactivo para ver qué cruza ese límite, quién lo autoriza y qué evidencia queda.",
+    "teaserLead": "Sigue un cambio desde el primer boceto hasta la revisión que recibe tráfico en el simulador interactivo.",
     "primaryCta": "Recorrer el flujo",
     "technicalCta": "Ver cómo se verifica una versión",
+    "teaserCanLabel": "Puede",
+    "teaserLimitLabel": "Límite",
+    "teaserPlanes": [
+      {
+        "title": "1 · Desarrollo aislado",
+        "can": "Código, pruebas, preview HTTPS privada y PR en proyectos permitidos.",
+        "limit": "Sin credenciales de infraestructura ni acceso a producción."
+      },
+      {
+        "title": "2 · Kadvora Forge (24/7)",
+        "can": "Consultar estado, revisiones y costes, y guardar propuestas de 24\u00A0h.",
+        "limit": "Panel de solo lectura operativa; nunca despliega ni edita infra."
+      },
+      {
+        "title": "3 · Publicación manual",
+        "can": "El responsable elige el commit y autoriza la entrega inmutable por digest.",
+        "limit": "La aplicación nunca se concede permisos ni exposición pública."
+      }
+    ],
     "backToHome": "Volver al portfolio",
     "notice": "Simulación con información pública. Las acciones solo cambian la vista.",
     "startWalkthrough": "Recorrer el flujo",
@@ -167,7 +186,7 @@
       },
       {
         "title": "2 · Observabilidad y preparación (Forge)",
-        "can": "Leer inventario, revisiones, actividad y costes 24/7. Guardar una propuesta inmutable con vigencia de 24 h.",
+        "can": "Leer inventario, revisiones, actividad y costes 24/7. Guardar una propuesta inmutable con vigencia de 24\u00A0h.",
         "out": "Escribir en repositorios de infraestructura, alterar el historial o iniciar publicaciones.",
         "evidence": "Procedencia y frescura de cada lectura, huella de prechequeo y correlación con ejecuciones."
       },

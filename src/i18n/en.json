@@ -86,9 +86,28 @@
     "metaDescription": "How Alberto Brunet Llinas works with AI agents, scopes permissions, reviews changes and authorizes production releases with Kadvora Forge.",
     "eyebrow": "How I work with AI agents",
     "teaserHeading": "What happens between a passing test and a live release?",
-    "teaserLead": "Follow a version from the first sketch to the revision serving traffic. Open any arrow in the interactive simulator to see what crosses that boundary, who authorizes it and what evidence remains.",
+    "teaserLead": "Follow a change from the first sketch to the revision serving traffic in the interactive simulator.",
     "primaryCta": "Walk through the workflow",
     "technicalCta": "See how a release is verified",
+    "teaserCanLabel": "Can do",
+    "teaserLimitLabel": "Boundary",
+    "teaserPlanes": [
+      {
+        "title": "1 · Isolated development",
+        "can": "Code, tests, private HTTPS preview and PRs in approved repos.",
+        "limit": "No infrastructure credentials or production release access."
+      },
+      {
+        "title": "2 · Kadvora Forge (24/7)",
+        "can": "Read status, revisions and costs, and save 24\u00A0h proposals.",
+        "limit": "Read-only over production; never triggers deploys or edits infra."
+      },
+      {
+        "title": "3 · Manual release",
+        "can": "The owner picks the commit and authorizes immutable delivery by digest.",
+        "limit": "Application code never grants itself permissions or public exposure."
+      }
+    ],
     "backToHome": "Back to portfolio",
     "notice": "Simulation using public information. Actions only change the view.",
     "startWalkthrough": "Walk through the workflow",
@@ -167,7 +186,7 @@
       },
       {
         "title": "2 · Observability and preparation (Forge)",
-        "can": "Read inventory, revisions, activity and costs 24/7. Record an immutable 24 h proposal.",
+        "can": "Read inventory, revisions, activity and costs 24/7. Record an immutable 24\u00A0h proposal.",
         "out": "Writing to infrastructure repos, altering run history or triggering releases.",
         "evidence": "Data source and freshness, preflight fingerprint and run correlation."
       },
