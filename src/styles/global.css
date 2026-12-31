@@ -27,6 +27,28 @@
   --accent-fg: var(--kadvora-graphite-deep, #0f0f12);
   --accent-tint: rgba(217, 119, 6, 0.13);
   --accent-border: rgba(217, 119, 6, 0.35);
+  --workflow-trail: rgba(229, 142, 25, 0.52);
+  --workflow-glow: rgba(245, 158, 11, 0.42);
+  --workflow-packet-core: #fffbeb;
+  --workflow-visited: #50cf8a;
+  --wf-auto: #34d399;
+  --wf-auto-text: #6ee7b7;
+  --wf-auto-glow: rgba(52, 211, 153, 0.36);
+  --wf-auto-tint: rgba(52, 211, 153, 0.14);
+  --wf-human: #f59e0b;
+  --wf-human-text: #fbbf24;
+  --wf-human-glow: rgba(245, 158, 11, 0.4);
+  --wf-human-tint: rgba(245, 158, 11, 0.15);
+  --wf-human-alt: #fb923c;
+  --wf-human-alt-text: #fdba74;
+  --wf-human-alt-glow: rgba(251, 146, 60, 0.38);
+  --wf-boundary: #38bdf8;
+  --wf-boundary-text: #7dd3fc;
+  --wf-boundary-glow: rgba(56, 189, 248, 0.38);
+  --wf-boundary-tint: rgba(56, 189, 248, 0.14);
+  --wf-boundary-alt: #a78bfa;
+  --wf-boundary-alt-text: #c4b5fd;
+  --wf-boundary-alt-glow: rgba(167, 139, 250, 0.38);
 
   --shadow-floating: 0 20px 50px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border);
   --backdrop-scrim: rgba(9, 9, 11, 0.8);
@@ -49,6 +71,28 @@
   --accent-fg: #ffffff;
   --accent-tint: rgba(180, 83, 9, 0.09);
   --accent-border: rgba(146, 64, 14, 0.34);
+  --workflow-trail: rgba(180, 83, 9, 0.42);
+  --workflow-glow: rgba(180, 83, 9, 0.28);
+  --workflow-packet-core: #ffffff;
+  --workflow-visited: #167747;
+  --wf-auto: #087755;
+  --wf-auto-text: #065f46;
+  --wf-auto-glow: rgba(8, 119, 85, 0.14);
+  --wf-auto-tint: rgba(8, 119, 85, 0.09);
+  --wf-human: #b45309;
+  --wf-human-text: #92400e;
+  --wf-human-glow: rgba(180, 83, 9, 0.14);
+  --wf-human-tint: rgba(180, 83, 9, 0.09);
+  --wf-human-alt: #c2410c;
+  --wf-human-alt-text: #9a3412;
+  --wf-human-alt-glow: rgba(194, 65, 12, 0.14);
+  --wf-boundary: #176b8f;
+  --wf-boundary-text: #0e4f6b;
+  --wf-boundary-glow: rgba(23, 107, 143, 0.14);
+  --wf-boundary-tint: rgba(23, 107, 143, 0.09);
+  --wf-boundary-alt: #6d50a0;
+  --wf-boundary-alt-text: #523882;
+  --wf-boundary-alt-glow: rgba(109, 80, 160, 0.14);
 
   --shadow-floating: 0 20px 44px -16px rgba(24, 24, 27, 0.22), 0 0 0 1px var(--border);
   --backdrop-scrim: rgba(24, 24, 27, 0.65);
@@ -63,6 +107,7 @@
   html {
     background-color: var(--bg);
     color: var(--fg);
+    accent-color: var(--accent);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
@@ -286,7 +331,96 @@ button:not(:disabled) { cursor: pointer; }
   color: var(--fg);
   box-shadow: var(--shadow-floating);
 }
-html:has(dialog[open]) .assistant-float { visibility: hidden; }
+html:has(dialog[open]) .assistant-float,
+html[data-workflow-modal-open] .assistant-float {
+  visibility: hidden;
+}
+
+.workflow-stage-plane {
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 45%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes workflow-dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes workflow-edge-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes workflow-beacon-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes workflow-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.workflow-edge-pulse {
+  animation: workflow-dash-flow 1.1s linear infinite;
+}
+
+.workflow-edge-pulse-playing {
+  animation: workflow-dash-flow 0.68s linear infinite;
+}
+
+.workflow-edge-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: workflow-edge-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.workflow-beacon-ring {
+  animation: workflow-beacon-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.workflow-progress-bar {
+  transform-origin: left center;
+  animation: workflow-progress-fill var(--workflow-step-ms, 4500ms) linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-edge-pulse,
+  .workflow-edge-pulse-playing,
+  .workflow-edge-draw,
+  .workflow-beacon-ring,
+  .workflow-progress-bar {
+    animation: none;
+  }
+
+  .workflow-edge-pulse,
+  .workflow-edge-pulse-playing,
+  .workflow-beacon-ring {
+    display: none;
+  }
+}
 .assistant-panel {
   position: absolute;
   bottom: calc(100% + 12px);

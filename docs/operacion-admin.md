@@ -15,11 +15,16 @@ Puedes volver a ejecutar el comando para cambiar la contraseña local. Los cambi
 
 Las fichas bilingües están en [src/content/projects](../src/content/projects/). Los originales de las imágenes se guardan en [private-assets/images/projects](../private-assets/images/projects/). Al ocultar una ficha, comprueba el catálogo, sus imágenes, el mapa del sitio y las respuestas del asistente. Ocultar un proyecto en el panel conserva sus archivos en Git. Añade solo material que se pueda compartir.
 
+En **Portfolio y contactos**, el interruptor **Flujo de ingeniería E2E** controla el recorrido en ambos idiomas. Al desactivarlo y guardar, comprueba que `/es/workflow/` y `/en/workflow/` devuelvan 404 y que desaparezcan el anticipo, los enlaces y las entradas del mapa del sitio. El asistente deja de ofrecer el recorrido y de mencionar Kadvora Forge. La visibilidad de LockSonar se configura por separado.
+
+El flujo se muestra por defecto. Al leer o restaurar una versión antigua sin `workflow`, el panel lo oculta si el catálogo conocido estaba completamente oculto. Los identificadores retirados desaparecen del orden y de la selección. Los nuevos guardados exigen un valor booleano. Si falla la lectura de la configuración, la web oculta el flujo y los proyectos.
+
 ## Interpretar el resumen
 
 El selector de 7 o 30 días agrupa actividad por fecha de Madrid. Las vistas, los clics y los inicios de chat son eventos. Una misma persona puede generar varios. El periodo incluye hoy y se conserva al abrir el detalle. El comparador usa los siete días completos hasta ayer y los siete anteriores. Los cambios se muestran en cantidades absolutas cuando existe cobertura previa.
 
 - **Acciones de contacto** suma aperturas del correo, copias correctas y clics en LinkedIn desde el perfil, la sección de contacto o las respuestas del asistente. No permite saber si alguien envió un mensaje. GitHub personal y los botones de portada se cuentan aparte.
+- **Flujo E2E** cuenta las vistas de la página por idioma, fuera de las fichas de proyectos. El simulador no registra pasos, nodos ni conexiones. Las preguntas sobre el recorrido se agrupan en **Flujo de ingeniería E2E** y las del proceso habitual en **Proceso de desarrollo**.
 - **Clics en proyectos** agrupa aperturas de ficha, demo, código y paquete. Una recarga puede sumar una vista sin clic. El panel indica la visibilidad actual y conserva los eventos anteriores aunque se oculte una ficha.
 - **Requieren atención** abre las conversaciones archivadas sin revisar que se reportaron o contienen preguntas sin resolver. El filtro **Sin revisar** también incluye las demás. El signo + indica un recuento parcial. La búsqueda incluye los temas indexados por nombre o código y el selector permite elegir cualquiera de ellos. Los registros antiguos pueden conservar solo ese último tema.
 - **Sin registros** indica que no se recibió un agregado diario. El aviso de pérdidas conocidas cubre solo la instancia en ejecución desde su último arranque. La ausencia de avisos no garantiza que se hayan recibido todos los eventos.

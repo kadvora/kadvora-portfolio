@@ -5,6 +5,7 @@
     "projectTitleSuffix": "Proyecto de Alberto Brunet Llinas"
   },
   "nav": {
+    "workflow": "Cómo trabajo",
     "projects": "Proyectos",
     "focus": "Experiencia",
     "education": "Formación",
@@ -27,7 +28,7 @@
     "profiles": "Perfiles profesionales"
   },
   "projects": {
-    "heading": "Proyectos publicados",
+    "heading": "Proyectos",
     "caseStudyCta": "Cómo lo hice",
     "liveDemoCta": "Probar demo",
     "repoCta": "Código en GitHub",
@@ -77,7 +78,133 @@
     "areas": "Áreas de trabajo",
     "present": "Actualidad",
     "personal": "Proyectos personales e infraestructura",
-    "more": "Otros ejemplos de automatización"
+    "more": "Otros ejemplos de automatización",
+    "workflowLink": "Explorar el flujo de ingeniería E2E"
+  },
+  "workflow": {
+    "metaTitle": "Flujo de Ingeniería E2E con Kadvora Forge · Alberto Brunet Llinas",
+    "metaDescription": "Cómo Alberto Brunet Llinas trabaja con agentes de IA, limita permisos, revisa cambios y decide qué versión llega a producción con Kadvora Forge.",
+    "eyebrow": "Cómo trabajo con agentes de IA",
+    "teaserHeading": "¿Qué pasa entre una prueba que pasa y un cambio en producción?",
+    "teaserLead": "Sigue un cambio desde el primer boceto hasta la revisión que recibe tráfico en el simulador interactivo.",
+    "primaryCta": "Recorrer el flujo",
+    "technicalCta": "Ver cómo se verifica una versión",
+    "teaserCanLabel": "Puede",
+    "teaserLimitLabel": "Límite",
+    "teaserPlanes": [
+      {
+        "title": "1 · Desarrollo aislado",
+        "can": "Código, pruebas, preview HTTPS privada y PR en proyectos permitidos.",
+        "limit": "Sin credenciales de infraestructura ni acceso a producción."
+      },
+      {
+        "title": "2 · Kadvora Forge (24/7)",
+        "can": "Consultar estado, revisiones y costes, y guardar propuestas de 24\u00A0h.",
+        "limit": "Panel de solo lectura operativa; nunca despliega ni edita infra."
+      },
+      {
+        "title": "3 · Publicación manual",
+        "can": "El responsable elige el commit y autoriza la entrega inmutable por digest.",
+        "limit": "La aplicación nunca se concede permisos ni exposición pública."
+      }
+    ],
+    "backToHome": "Volver al portfolio",
+    "notice": "Simulación con información pública. Las acciones solo cambian la vista.",
+    "startWalkthrough": "Recorrer el flujo",
+    "exploreMap": "Explorar el mapa",
+    "scenarioLabel": "Escenario del simulador",
+    "viewLabel": "Modo de vista",
+    "mapView": "Mapa",
+    "walkthroughView": "Recorrido",
+    "expandMap": "Ampliar mapa",
+    "collapseMap": "Salir de vista ampliada",
+    "showInspector": "Mostrar inspector",
+    "hideInspector": "Ocultar inspector",
+    "inspectorTitle": "Inspector",
+    "closeInspector": "Cerrar detalle",
+    "backToStep": "Volver al paso",
+    "stepOf": "Paso {current} de {total}",
+    "whyItMatters": "Por qué importa",
+    "whatItProtects": "Qué protege",
+    "activeNodesHeading": "Piezas activas en este paso",
+    "activeEdgesHeading": "Fronteras y transiciones del paso",
+    "incomingHeading": "Entradas visibles",
+    "outgoingHeading": "Salidas visibles",
+    "relatedStepsHeading": "Pasos relacionados",
+    "endpointsHeading": "Extremos de la conexión",
+    "fromLabel": "Origen",
+    "toLabel": "Destino",
+    "alternativeBranchLabel": "Según el tipo de aplicación",
+    "allElementsHeading": "Explorar todos los nodos y flechas",
+    "allNodesHeading": "Nodos visibles",
+    "allEdgesHeading": "Conexiones visibles",
+    "viewDetails": "Ver detalle",
+    "stepIndexLabel": "Índice de pasos",
+    "restart": "Reiniciar",
+    "previous": "Anterior",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "next": "Siguiente",
+    "speedLabel": "Velocidad de reproducción",
+    "playingStatus": "En curso",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fitView": "Ajustar vista",
+    "resetZoom": "Restablecer escala",
+    "legendLabel": "Leyenda de conexiones",
+    "panHint": "Arrastra el fondo para mover · + / − / 0",
+    "closingQuestion": "¿En qué paso de tu proceso cuesta más comprobar qué ocurrió?",
+    "exploreAnother": "Explorar otro escenario",
+    "linearReadingFallback": "Lectura lineal del recorrido (sin JavaScript)",
+    "keyboardHelp": "Atajos con foco en el simulador: ← / → paso anterior o siguiente, Espacio reproducir/pausar, Esc cerrar detalle o pausar, + / − / 0 cámara del mapa.",
+    "actors": {
+      "human": "Persona",
+      "agent": "Agente",
+      "system": "Sistema"
+    },
+    "edgeKinds": {
+      "automated": "Automático",
+      "human-gate": "Control humano",
+      "isolation-boundary": "Frontera de aislamiento"
+    },
+    "edgeKindHints": {
+      "automated": "Proceso automatizado reproducible. Su ejecución puede depender de una decisión humana anterior.",
+      "human-gate": "Traspaso explícito de autoridad que requiere revisión y decisión humana independiente.",
+      "isolation-boundary": "Límite de seguridad que acota qué dato o acceso cruza y qué permisos quedan al otro lado."
+    },
+    "planesHeading": "Tres planos de confianza",
+    "planesIntro": "Separar dónde se escribe código, dónde se consulta el producto y quién puede publicar permite delegar implementación sin ceder producción.",
+    "planeCanLabel": "Qué puede hacer",
+    "planeOutLabel": "Qué queda fuera",
+    "planeEvidenceLabel": "Evidencia verificable",
+    "planes": [
+      {
+        "title": "1 · Desarrollo aislado",
+        "can": "Preparar código, pruebas, vista previa HTTPS privada y PR en proyectos permitidos.",
+        "out": "Administración del hipervisor, credenciales de infraestructura y publicación en producción.",
+        "evidence": "Rama corta, diff, CI, prueba en navegador y dictamen independiente."
+      },
+      {
+        "title": "2 · Observabilidad y preparación (Forge)",
+        "can": "Leer inventario, revisiones, actividad y costes 24/7. Guardar una propuesta inmutable con vigencia de 24\u00A0h.",
+        "out": "Escribir en repositorios de infraestructura, alterar el historial o iniciar publicaciones.",
+        "evidence": "Procedencia y frescura de cada lectura, huella de prechequeo y correlación con ejecuciones."
+      },
+      {
+        "title": "3 · Publicación manual e inmutable",
+        "can": "El responsable elige el commit completo e inicia el flujo autorizado que valida la política y entrega el artefacto.",
+        "out": "El código de la aplicación nunca se concede permisos, exposición pública ni autoaprobación.",
+        "evidence": "Commit SHA, plan validado, digest SHA-256 resuelto, revisión activa y reparto de tráfico."
+      }
+    ],
+    "identifiersNote": "El commit responde «¿qué código elegí?». La huella SHA-256 responde «¿qué se construyó?». La revisión y el tráfico responden «¿qué está usando la gente?».",
+    "evidenceHeading": "Evidencia pública verificable",
+    "evidenceIntro": "Kadvora Forge y la infraestructura de producción son privados; este simulador funciona exclusivamente con datos públicos locales. Puedes inspeccionar el código abierto relacionado en estos repositorios:",
+    "templateLabel": "Plantilla de arranque (kadvora-template-public)",
+    "templateNote": "Acredita las reglas de arranque, licencia e higiene de proyectos, nunca el código del panel privado.",
+    "simulatorCodeLabel": "Código del simulador (kadvora-portfolio)",
+    "simulatorCodeNote": "Implementación pública del esquema Zod, motor geométrico, pruebas y componentes de este recorrido.",
+    "portfolioCaseLink": "Ver ficha técnica de Kadvora Portfolio"
   },
   "background": {
     "educationSubheading": "Formación",

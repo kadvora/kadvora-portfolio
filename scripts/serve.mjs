@@ -9,6 +9,10 @@ import { handler } from '../dist/server/entry.mjs';
 
 const env = process.env;
 const preview = env.PORTFOLIO_PREVIEW === '1' && !env.K_SERVICE;
+const previewHost =
+  preview && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(env.PREVIEW_HOST || '')
+    ? env.PREVIEW_HOST.toLowerCase()
+    : '';
 const port = Number(env.PORT || 8080);
 const address = preview ? '127.0.0.1' : env.HOST || '0.0.0.0';
 const hosts = [env.PUBLIC_HOST, env.ADMIN_HOST];
@@ -78,10 +82,15 @@ function validSecret(value) {
 }
 createServer({ maxHeaderSize: 32768, requestTimeout: 15000 }, (req, res) => {
   const headers = req.headers;
-  const host = preview ? headers.host : headers['x-kadvora-trusted-host'];
+  const host = preview ? headers.host?.toLowerCase() : headers['x-kadvora-trusted-host'];
+  const allowedPreviewHosts = [
+    '127.0.0.1:' + port,
+    'localhost:' + port,
+    ...(previewHost ? [previewHost] : []),
+  ];
   if (
     preview
-      ? !['127.0.0.1:' + port, 'localhost:' + port].includes(host)
+      ? !allowedPreviewHosts.includes(host)
       : !validSecret(headers['x-kadvora-origin-secret']) ||
         !hosts.includes(host) ||
         !isIP(headers['x-kadvora-client-ip'] || '')

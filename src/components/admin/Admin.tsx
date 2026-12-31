@@ -438,6 +438,7 @@ export default function Admin() {
         contact: 'Contacto y disponibilidad',
         rates: 'Condiciones de contratación',
         workflow: 'Proceso de desarrollo',
+        engineering: 'Flujo de ingeniería E2E',
         incidents: 'Incidencias',
         liveMedia: 'Eventos en directo',
         unknown: 'Sin resolver',
@@ -713,6 +714,7 @@ export default function Admin() {
       jobs: draft.jobs,
       freelance: draft.freelance,
       chat: draft.chat,
+      workflow: draft.workflow,
       budget: Number(draft.budget),
       perMinute: Math.round(draft.perMinute),
       perDay: Math.round(draft.perDay),
@@ -1208,7 +1210,7 @@ export default function Admin() {
     },
     portfolio: {
       title: 'Portfolio y contactos',
-      subtitle: 'Enlaces validados y disponibilidad separada con vista previa ES / EN.',
+      subtitle: 'Enlaces públicos, disponibilidad y visibilidad del flujo de ingeniería E2E.',
     },
     asistente: {
       title: 'Asistente IA y presupuesto',
@@ -1791,6 +1793,30 @@ export default function Admin() {
               <div className="adm-grid-asymmetric">
                 <div className="adm-stack">
                   <ContactInterest stats={stats} />
+                  <section className="adm-panel">
+                    <div className="adm-panel-body adm-stack">
+                      <div className="adm-toggle-row">
+                        <div>
+                          <p className="adm-toggle-row-title">{FIELD_LABELS.workflow}</p>
+                          <p className="adm-toggle-row-desc" id="adm-workflow-description">
+                            Muestra el recorrido en ambos idiomas, sus enlaces y las respuestas
+                            del asistente sobre Kadvora Forge.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={draft.workflow}
+                          aria-label={FIELD_LABELS.workflow}
+                          aria-describedby="adm-workflow-description"
+                          className="adm-switch"
+                          onClick={() => setDraft({ ...draft, workflow: !draft.workflow })}
+                        >
+                          <span className="adm-switch-thumb" />
+                        </button>
+                      </div>
+                    </div>
+                  </section>
                   <section className="adm-panel">
                     <div className="adm-panel-head">
                       <div>

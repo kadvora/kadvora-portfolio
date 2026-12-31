@@ -29,19 +29,14 @@ The website and its assistant draw from the same bilingual profile and project c
 
 In the [Kadvora Portfolio case study](src/content/projects/kadvora-portfolio.md), I explain how I designed this site so you can skim my work, explore the decisions behind a project and read the code.
 
-You can also try [Kadvora Project Manager](https://kadvora.github.io/kadvora-project-manager/), a workspace for coordinating coding agents, and [LockSonar](https://kadvora.github.io/locksonar/), a Magento security monitor, in your browser.
+Try [LockSonar](https://kadvora.github.io/locksonar/) in your browser to see how it checks Magento security patches.
+
+The interactive engineering walkthrough at `/en/workflow/` and `/es/workflow/` follows a change from development to production. It uses local data to explain how the private Kadvora Forge dashboard prepares a proposal and how a person authorizes a release separately. The editor controls this page independently of the two project entries.
 
 <details>
 <summary><strong>See the portfolio on desktop and mobile</strong></summary>
 
-These previews use a local build. The English views below show both projects enabled.
-
-<table>
-  <tr>
-    <td width="58%" valign="top"><img src="docs/assets/case-study-light.png" alt="Project Manager case study with links to the demo, code and screenshot gallery" width="100%"></td>
-    <td width="42%" valign="top"><img src="docs/assets/assistant-dark.png" alt="Mobile assistant answering a question about Alberto’s language skills" width="100%"></td>
-  </tr>
-</table>
+These screenshots show an earlier local build. See the [mobile assistant in English](docs/assets/assistant-dark.png) answering a question about Alberto’s language skills.
 
 In Spanish, with the project catalog hidden, visitors can go straight to [the profile](docs/assets/profile-mobile-es.png), [work experience](docs/assets/experience-mobile-es.png) or [the assistant](docs/assets/assistant-desktop-es.png).
 
@@ -107,7 +102,7 @@ Before committing, run `npm run check:staged` and review the [publication checkl
 
 The software and documentation are available under the [MIT License](LICENSE). If you adapt the site, replace the personal profile, portrait and branding with your own. The license grants no trademark rights. Third-party logos and linked projects retain their respective terms.
 
-Gallery images come from [Kadvora Project Manager](https://github.com/kadvora/kadvora-project-manager/tree/main/docs/assets) and [LockSonar](https://github.com/kadvora/locksonar/tree/main/docs/assets).
+The galleries use local screenshots of this portfolio and images from [LockSonar](https://github.com/kadvora/locksonar/tree/main/docs/assets).
 
 </details>
 

@@ -3,9 +3,17 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { previewPath, previewSources, shotVariants } from '@/components/projects/previews';
 import { settingsScope } from '@/lib/admin/scope';
-import { defaultSettings, getSettings } from '@/lib/admin/settings';
+import { defaultSettings, getSettings, saveSettings } from '@/lib/admin/settings';
 import { getKV } from '@/lib/admin/kv';
-import { catalog, getProjects, getProfile, getProjectBySlug } from '@/lib/content/loader';
+import {
+  catalog,
+  getProjects,
+  getProfile,
+  getProjectBySlug,
+  isWorkflowVisible,
+} from '@/lib/content/loader';
+import { compileKnowledgeBase } from '@/lib/chat/knowledge';
+import { MockChatProvider } from '@/lib/chat/mock-provider';
 import { GET as getImage } from '@/pages/images/projects/[...path]';
 import { GET as getSitemap } from '@/pages/sitemap.xml';
 
@@ -21,18 +29,84 @@ describe('Public visibility per request', () => {
   it('appends the portfolio to existing catalogs without undoing an explicit hide', async () => {
     const kv = getKV();
     const order = ['locksonar', 'kadvora-project-manager'];
-    const settings = { ...defaultSettings(), order, hidden: ['locksonar'] };
+    const { workflow: _omitted, ...legacyBase } = defaultSettings();
+    void _omitted;
+    const legacy = { ...legacyBase, order, hidden: ['locksonar'] };
     try {
-      await kv.set('settings', [{ settings }]);
+      // Legacy revision where only the retired slug was visible: NOT a deliberately empty catalog.
+      await kv.set('settings', [
+        { settings: legacy, at: 1, actor: 'Sistema', action: 'Inicial', detail: 'legacy' },
+      ]);
       const merged = await getSettings();
-      expect(merged.order).toEqual([...order, 'kadvora-portfolio']);
+      expect(merged.order).toEqual(['locksonar', 'kadvora-portfolio']);
       expect(merged.hidden).toEqual(['locksonar']);
-      await kv.set('settings', [{ settings: { ...settings, hidden: order } }]);
-      expect((await getSettings()).hidden).toEqual(merged.order);
+      expect(merged.workflow).toBe(true);
+
+      // Restoring that legacy revision preserves the same migration semantics.
+      const updated = await saveSettings('tester', { ...merged, workflow: false });
+      expect(updated.workflow).toBe(false);
+      const restored = await saveSettings('tester', undefined, 0, updated.version);
+      expect(restored.order).toEqual(['locksonar', 'kadvora-portfolio']);
+      expect(restored.hidden).toEqual(['locksonar']);
+      expect(restored.workflow).toBe(true);
+
+      // Deliberately empty legacy catalog stays empty and keeps workflow off.
+      await kv.set('settings', [{ settings: { ...legacy, hidden: order } }]);
+      const empty = await getSettings();
+      expect(empty.hidden).toEqual(merged.order);
+      expect(empty.workflow).toBe(false);
+
       await kv.set('settings', [{ settings: { ...merged, hidden: ['kadvora-portfolio'] } }]);
       expect((await getSettings()).hidden).toEqual(['kadvora-portfolio']);
     } finally {
       await kv.delete('settings');
+    }
+  });
+
+  it('denies the retired case and its original and derived images', async () => {
+    const slug = 'kadvora-project-manager';
+    expect(getProjectBySlug(slug)).toBeUndefined();
+    expect(await (await getSitemap({ site } as APIContext)).text()).not.toContain(slug);
+    for (const file of ['office-day.png', 'diff-gate-light.png', 'office-day-preview-720.avif']) {
+      expect((await readImage(slug + '/' + file)).status).toBe(404);
+    }
+  });
+
+  it.each([true, false])('applies workflow=%s independently of every project', async (workflow) => {
+    const settings = defaultSettings();
+    const provider = new MockChatProvider();
+    for (const hidden of [[], settings.order, ['locksonar'], ['kadvora-portfolio']]) {
+      await settingsScope.run({ ...settings, hidden, workflow }, async () => {
+        expect(isWorkflowVisible()).toBe(workflow);
+        const profile = getProfile();
+        const xml = await (await getSitemap({ site } as APIContext)).text();
+        expect(JSON.stringify(profile).includes('Kadvora Forge')).toBe(workflow);
+        for (const locale of ['es', 'en'] as const) {
+          const path = '/' + locale + '/workflow/';
+          expect(xml.includes(path)).toBe(workflow);
+          const knowledge = compileKnowledgeBase(locale);
+          expect(knowledge.estimatedTokens).toBeLessThan(4500);
+          expect(knowledge.text.includes('Forge')).toBe(workflow);
+          expect(knowledge.text.includes(path)).toBe(workflow);
+          expect(knowledge.text.includes('LockSonar')).toBe(!hidden.includes('locksonar'));
+          const ask = (content: string) =>
+            provider.reply({ locale, messages: [{ role: 'user', content }] });
+          for (const q of ['Forge', 'Kadvora Forge', 'engineering workflow', 'flujo E2E']) {
+            const result = await ask(q);
+            expect(result).toMatchObject({ topic: workflow ? 'engineering' : 'unknown' });
+            if (!workflow) expect(JSON.stringify(result)).not.toMatch(/forge|\/workflow\//i);
+          }
+          const cloud = await ask('Google Cloud');
+          expect(cloud).toMatchObject({
+            reply: profile.chatbotTechnicalContext.expertise.cloud[locale],
+          });
+          expect(JSON.stringify(cloud).includes('Forge')).toBe(workflow);
+          const process = await ask('development process');
+          expect(process).toMatchObject({ topic: 'workflow' });
+          expect(JSON.stringify(process).includes('LockSonar')).toBe(!hidden.includes('locksonar'));
+          expect(JSON.stringify(process)).not.toMatch(/forge|\/workflow\//i);
+        }
+      });
     }
   });
 
@@ -86,7 +160,7 @@ describe('Public visibility per request', () => {
       for (const shot of gallery ?? []) {
         const variants = shotVariants(shot.src, shot.lightSrc);
         if (slug === 'locksonar') expect(variants).toHaveLength(1);
-        if (slug === 'kadvora-portfolio' || slug === 'kadvora-project-manager') {
+        if (slug === 'kadvora-portfolio') {
           expect(variants.map((item) => item.theme)).toEqual(['dark', 'light']);
           expect(shot.src).not.toBe(shot.lightSrc);
         }

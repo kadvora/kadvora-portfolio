@@ -24,7 +24,8 @@ npm run build      # Build de producción
 - `public/brand/` — Activos oficiales de `kadvora-brand` (no redibujar logos a mano).
 - `private-assets/images/projects/locksonar/` — Capturas reales de LockSonar.
 - `src/content/knowledge/` — `profile.yaml` y `education.yaml` (fuente única para web y chatbot).
-- `src/content/projects/` — Fichas reales de LockSonar y Kadvora Project Manager. El panel gestiona su visibilidad.
+- `src/content/projects/` — Fichas reales de LockSonar y Kadvora Portfolio. El panel gestiona su visibilidad y orden.
+- `/{lang}/workflow/` — Recorrido de ingeniería E2E con datos públicos locales. El ajuste `workflow` controla su visibilidad al margen del catálogo. Kadvora Forge es privado y prepara propuestas que requieren autorización humana independiente para publicar.
 - `src/i18n/` — Traducciones `es.json` / `en.json` y utilidades de routing `/es/` y `/en/`.
 - `src/lib/chat/` — Contrato Zod compartido (`contract.ts`), compilador de conocimiento (`knowledge.ts`) y respuestas locales, clasificación con Vertex AI por identidad de servicio y OpenRouter opcional.
 - `src/components/` — Componentes Astro editoriales e islas React mínimas (chatbot, filtros).

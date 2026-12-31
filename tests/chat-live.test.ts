@@ -10,7 +10,12 @@ import { LocalKV, getKV } from '@/lib/admin/kv';
 import { defaultSettings } from '@/lib/admin/settings';
 import { settingsScope } from '@/lib/admin/scope';
 import { NOTICE_VERSION, RETENTION } from '@/lib/chat/archive';
-import { isSensitive, redactPersonalData, isAllowedHref } from '@/lib/chat/contract';
+import {
+  isSensitive,
+  redactPersonalData,
+  isAllowedHref,
+  MAX_MESSAGE_CHARS,
+} from '@/lib/chat/contract';
 import { randomUUID } from 'node:crypto';
 import { recordTurn } from '@/lib/admin/metrics';
 
@@ -230,6 +235,108 @@ describe('Closed portfolio topics', () => {
     expect(() => parseChoice('{"topic":"contact","answer":"untrusted"}')).toThrow();
   });
 
+  it.each(['vertex', 'openrouter'])(
+    'bounds the full %s JSON and omits hidden topics and links',
+    async (provider) => {
+      vi.stubEnv('CHAT_MODE', provider);
+      vi.stubEnv('VERTEX_PROJECT_ID', 'demo-portfolio');
+      vi.stubEnv('OPENROUTER_API_KEY', 'fake');
+      vi.stubEnv('OPENROUTER_ALLOWED_PROVIDERS', 'example');
+      vi.spyOn(GoogleAuth.prototype, 'getAccessToken').mockResolvedValue('test');
+      vi.spyOn(console, 'info').mockImplementation(() => {});
+      let topic = 'site';
+      const network = vi.fn(async (_url: string, _init: RequestInit) => {
+        const text = JSON.stringify({ topic });
+        return Response.json({
+          choices: [{ message: { content: text } }],
+          candidates: [{ content: { parts: [{ text }] } }],
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 3 },
+          usage: { cost: 0 },
+        });
+      });
+      vi.stubGlobal('fetch', network);
+      const settings = defaultSettings();
+      for (const workflow of [true, false]) {
+        await settingsScope.run({ ...settings, workflow }, async () => {
+          if (!workflow) expect(() => parseChoice('{"topic":"engineering"}')).toThrow();
+          for (const locale of ['es', 'en'] as const) {
+            topic = 'site';
+            // Six JSON bytes per UTF-16 unit, plus the longest project follow-up hint.
+            const data = {
+              ...query('\u0001'.repeat(MAX_MESSAGE_CHARS)),
+              locale,
+              project: 'kadvora-portfolio',
+            };
+            const result = await answer(data, () => () => undefined);
+            expect(result).toMatchObject({ mode: 'live', topic });
+            if (!result.ok) return;
+            expect(result.reply.includes('/' + locale + '/workflow/')).toBe(workflow);
+            const body = String(network.mock.calls.at(-1)![1].body);
+            expect(Buffer.byteLength(body)).toBeLessThan(7000);
+            expect(body.includes('Kadvora Forge')).toBe(workflow);
+            expect(body.includes('"engineering"')).toBe(workflow);
+            expect(body).not.toMatch(/project.manager/i);
+            if (workflow) {
+              topic = 'engineering';
+              const reply = await answer(
+                { ...query('Who approves a release?'), locale },
+                () => () => undefined,
+              );
+              expect(reply).toMatchObject({
+                mode: 'live',
+                topic,
+                reply: expect.stringContaining('/' + locale + '/workflow/'),
+              });
+              expect(JSON.stringify(reply)).not.toMatch(/locksonar|https?:|\/admin/i);
+            }
+          }
+        });
+      }
+    },
+  );
+
+  it('can link to the workflow from site navigation even with an empty project catalog', async () => {
+    vi.stubEnv('CHAT_MODE', 'openrouter');
+    vi.stubEnv('OPENROUTER_API_KEY', 'fake');
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          choices: [{ message: { content: '{"topic":"site"}' } }],
+          usage: { cost: 0 },
+        }),
+      ),
+    );
+    const settings = defaultSettings();
+    await settingsScope.run({ ...settings, hidden: settings.order }, async () => {
+      const result = await answer(query('¿Qué secciones hay?'), () => () => undefined);
+      expect(result).toMatchObject({
+        topic: 'site',
+        reply: expect.stringContaining('/es/workflow/'),
+      });
+      expect(JSON.stringify(result)).not.toContain('/projects/');
+    });
+  });
+
+  it.each(['es', 'en'] as const)(
+    'handles explicit Forge questions after a project in %s',
+    async (locale) => {
+      vi.stubEnv('CHAT_MODE', 'openrouter');
+      vi.stubEnv('OPENROUTER_API_KEY', 'fake');
+      const reserve = vi.fn(() => undefined);
+      const content =
+        locale === 'es' ? '¿Puede Forge desplegar por mí?' : 'Can Forge release an app for me?';
+      const result = await answer({ ...query(content), project: 'locksonar', locale }, reserve);
+      expect(result).toMatchObject({
+        topic: 'engineering',
+        reply: expect.stringContaining('/' + locale + '/workflow/'),
+      });
+      expect(JSON.stringify(result)).not.toMatch(/locksonar/i);
+      expect(reserve).not.toHaveBeenCalled();
+    },
+  );
+
   it('handles suggestions and obvious misuse locally, with no penalty for ambiguous input or outages', async () => {
     vi.stubEnv('CHAT_MODE', 'openrouter');
     vi.stubEnv('OPENROUTER_API_KEY', 'fake');
@@ -248,19 +355,21 @@ describe('Closed portfolio topics', () => {
     ['identity', 'Alberto Brunet Llinas', false],
     ['rates', 'LinkedIn', false],
     ['example1', 'CPU', false],
-    ['workflow', 'agentes de IA', false],
+    ['workflow', 'comprobar parches de Magento', false],
+    ['engineering', '[Flujo de Ingeniería E2E](/es/workflow/)', false],
+    ['site', '/es/workflow/', false],
     ['bio.career', 'NTT DATA', false],
-    ['bio.cloud', 'proyectos personales', false],
-    ['bio.agents', 'rendimiento y la seguridad', false],
+    ['bio.cloud', 'Cloud Run', false],
+    ['bio.agents', 'revisión independiente', false],
     ['bio.automationDesign', 'confidenciales', false],
     ['bio.diagnostics', 'Apigee', false],
     ['incidents', 'El equipo seguía encargándose', false],
     ['liveMedia', 'imágenes y vídeo', false],
     ['unknown', 'No tengo ese dato', false],
     ['unrelated', 'Este chat', true],
-    ['kadvora-project-manager', 'Kadvora Project Manager', false],
-    ['kadvora-project-manager.links', 'https://github.com/kadvora/kadvora-project-manager', false],
-    ['kadvora-project-manager.stack', 'SQLite', false],
+    ['kadvora-portfolio', 'Kadvora Portfolio', false],
+    ['kadvora-portfolio.links', 'https://github.com/kadvora/kadvora-portfolio', false],
+    ['kadvora-portfolio.stack', 'Tailwind CSS', false],
     ['locksonar.architecture', 'Ed25519', false],
   ])('uses the site content for %s', async (topic, text, warn) => {
     vi.stubEnv('CHAT_MODE', 'openrouter');
@@ -559,23 +668,29 @@ describe('Changes during a question', () => {
     ).toBe(200);
   });
 
-  it('drops stale replies if a project is unpublished while classifying', async () => {
-    vi.stubEnv('CHAT_MODE', 'openrouter');
-    vi.stubEnv('OPENROUTER_API_KEY', 'fake');
-    vi.spyOn(console, 'info').mockImplementation(() => {});
-    const network = vi.fn(async () => {
-      await updateSettings({ version: 1, hidden: [...defaultSettings().hidden, 'locksonar'] });
-      return Response.json({
-        usage: { cost: 0 },
-        choices: [{ message: { content: '{"topic":"locksonar"}' } }],
+  it.each([
+    { topic: 'locksonar', change: { hidden: ['locksonar'] } },
+    { topic: 'engineering', change: { workflow: false } },
+  ])(
+    'drops stale $topic replies when visibility changes during classification',
+    async ({ topic, change }) => {
+      vi.stubEnv('CHAT_MODE', 'openrouter');
+      vi.stubEnv('OPENROUTER_API_KEY', 'fake');
+      vi.spyOn(console, 'info').mockImplementation(() => {});
+      const network = vi.fn(async () => {
+        await updateSettings({ version: 1, ...change });
+        return Response.json({
+          usage: { cost: 0 },
+          choices: [{ message: { content: JSON.stringify({ topic }) } }],
+        });
       });
-    });
-    vi.stubGlobal('fetch', network);
-    const result = await call(query('Me ayudas a entender esto?'), '192.0.2.62');
-    expect(network).toHaveBeenCalledOnce();
-    expect(result.status).toBe(409);
-    expect(await result.text()).not.toContain('LockSonar');
-  });
+      vi.stubGlobal('fetch', network);
+      const result = await call(query('Me ayudas a entender esto?'), '192.0.2.62');
+      expect(network).toHaveBeenCalledOnce();
+      expect(result.status).toBe(409);
+      expect(await result.text()).not.toMatch(/LockSonar|Forge|\/workflow\//i);
+    },
+  );
 
   it('falls back to local replies without a request when the budget is zero', async () => {
     vi.stubEnv('CHAT_MODE', 'openrouter');

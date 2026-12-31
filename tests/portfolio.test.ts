@@ -49,9 +49,10 @@ describe('Portfolio content & business invariants', () => {
 
   it('only accepts real projects with a public status', () => {
     const projects = getProjects();
-    expect(projects.filter((p) => p.stage === 'published').map((p) => p.slug)).toEqual(
-      expect.arrayContaining(['locksonar', 'kadvora-project-manager', 'kadvora-portfolio']),
-    );
+    expect(projects.filter((p) => p.stage === 'published').map((p) => p.slug)).toEqual([
+      'locksonar',
+      'kadvora-portfolio',
+    ]);
     for (const project of projects) {
       expect(project.isDemo).toBe(false);
       expect(['published', 'development']).toContain(project.stage);
@@ -84,6 +85,10 @@ describe('Knowledge compiler budget', () => {
         getProjects().map((p) => `Slug: /${locale}/projects/${p.slug}`),
       );
       expect(compiled.text).toContain('Alberto Brunet Llinas');
+      expect(compiled.text).toContain('Astro 7');
+      expect(compiled.text).toContain('Kadvora Forge');
+      expect(compiled.text).toContain('/' + locale + '/workflow/');
+      expect(compiled.text).not.toMatch(/project.manager/i);
     }
   });
 });
@@ -191,6 +196,41 @@ describe('Milestone 1 MockChatProvider', () => {
     }
   });
 
+  it.each([
+    ['es', '¿Puede Forge desplegar por mí?'],
+    ['es', '¿Cómo funciona el flujo E2E?'],
+    ['en', 'Can Forge release an app for me?'],
+    ['en', 'Tell me about the engineering workflow'],
+    ['en', 'How does Kadvora Forge work with AI agents?'],
+  ] as const)(
+    'separates release authorization from proposals in %s for %s',
+    async (locale, content) => {
+      const result = await provider.reply({ locale, messages: [{ role: 'user', content }] });
+      expect(result).toMatchObject({ ok: true, topic: 'engineering' });
+      if (!result.ok) return;
+      expect(result.project).toBeUndefined();
+      expect(result.reply).toContain('Kadvora Forge');
+      expect(result.reply).toContain(locale === 'es' ? 'solo lectura' : 'read-only');
+      expect(result.reply).toContain(
+        locale === 'es' ? 'propuesta inmutable' : 'immutable proposal',
+      );
+      expect(result.reply).toContain(locale === 'es' ? '24 horas' : '24 hours');
+      expect(result.reply).toContain(locale === 'es' ? 'persona autorizada' : 'authorized person');
+      const label = locale === 'es' ? 'Flujo de Ingeniería E2E' : 'E2E Engineering Workflow';
+      expect(result.reply).toContain('[' + label + '](/' + locale + '/workflow/)');
+      expect(result.reply).not.toMatch(/locksonar|https?:|\/admin|`/i);
+    },
+  );
+
+  it.each(['What is PM?', '¿Información sobre Kadvora Project Manager?', 'Project Manager demo'])(
+    'does not recommend a retired project for %s',
+    async (content) => {
+      const result = await provider.reply({ locale: 'en', messages: [{ role: 'user', content }] });
+      expect(result).toMatchObject({ ok: true, topic: 'unknown', unknown: true });
+      expect(JSON.stringify(result)).not.toMatch(/project.manager|\/projects\//i);
+    },
+  );
+
   it('blocks prompt injection and off-topic requests politely', async () => {
     const injection = await provider.reply({
       locale: 'es',
@@ -219,13 +259,7 @@ describe('Public portfolio answers', () => {
     it(`answers all quick questions with the right topic in ${locale}`, async () => {
       const provider = new MockChatProvider();
       const { suggestions } = (locale === 'es' ? es : en).assistant;
-      const expected = [
-        'New Relic',
-        'CPU',
-        'Kadvora Project Manager',
-        'B2',
-        getProfile().links.email,
-      ];
+      const expected = ['New Relic', 'CPU', 'Kadvora Portfolio', 'B2', getProfile().links.email];
       for (const [index, content] of suggestions.entries()) {
         const response = await provider.reply({ locale, messages: [{ role: 'user', content }] });
         expect(response).toMatchObject({
@@ -308,8 +342,8 @@ describe('Scalable project catalog and work experience', () => {
     ['¿Cuándo trabajó en Hiberus como desarrollador Magento?', '2022'],
     ['When did he start at NTT DATA as a Magento developer?', 'Nov 2023'],
     ['¿Cuál es su trayectoria?', 'formar a nuevos compañeros'],
-    ['¿Qué ha hecho en proyectos personales con GCP?', 'Google Cloud en proyectos personales'],
-    ['Has he used Google Cloud?', 'personal projects'],
+    ['¿Qué ha hecho en proyectos personales con GCP?', 'Cloud Run'],
+    ['Has he used Google Cloud?', 'his own projects'],
     ['¿Qué hace con Docker?', 'Docker Compose'],
     ['¿Ha usado Kubernetes?', 'Kubernetes'],
     ['Does he use k8s?', 'Kubernetes'],
@@ -317,24 +351,21 @@ describe('Scalable project catalog and work experience', () => {
     ['¿Qué sabe de Apigee?', 'trazas'],
     ['What is his experience with databases?', 'SQL'],
     ['¿Ha integrado APIs?', 'PUBG'],
-    ['Has he worked with CI/CD?', 'test environment'],
+    ['Has he worked with CI/CD?', 'artifact digest'],
     ['¿Qué automatiza con n8n?', 'confidenciales'],
-    ['What does he delegate to AI agents?', 'performance and security'],
+    ['What does he delegate to AI agents?', 'independent review'],
     ['¿Ha utilizado modelos locales para audio?', 'modelos locales'],
-    ['How was this assistant built?', 'AI API'],
-    ['¿Información sobre Kadvora Project Manager?', '/es/projects/kadvora-project-manager/'],
+    ['How was this assistant built?', 'approved answer'],
     ['¿Cómo funciona Kadvora Portfolio?', '/es/projects/kadvora-portfolio/'],
     ['How was Kadvora Portfolio built?', '/en/projects/kadvora-portfolio/'],
     ['¿Háblame de LockSonar?', '/es/projects/locksonar/'],
     ['What programming languages does Alberto use?', 'TypeScript'],
-    ['What is PM?', '/en/projects/kadvora-project-manager/'],
     ['OPS', 'New Relic'],
-    ['What does Kadvora Project Manager do?', '/en/projects/kadvora-project-manager/'],
     ['How does LockSonar work?', '/en/projects/locksonar/'],
     ['¿Qué proyectos hay?', 'LockSonar'],
     ['What does he automate?', 'Drupal'],
-    ['¿Cómo nació LockSonar?', 'agentes de IA'],
-    ['Why did he create LockSonar?', 'AI agents'],
+    ['¿Cómo nació LockSonar?', 'agentes para comprobar parches'],
+    ['Why did he create LockSonar?', 'agents to check Magento patches'],
     ['¿Cómo automatizó el escalado de incidencias?', 'El equipo seguía encargándose'],
     ['How did he handle recurring errors?', 'workaround'],
     ['¿Qué ha hecho con vídeo en directo?', 'palabras clave'],
@@ -354,14 +385,17 @@ describe('Scalable project catalog and work experience', () => {
 });
 
 describe('Public copy and local gallery examples', () => {
-  it('explains incident diagnosis without naming tools and includes security in AI reviews', () => {
+  it('explains incident diagnosis without naming tools and keeps release authorization independent from automated work', () => {
     const { pillars } = getProfile();
     const operations = pillars.find(({ id }) => id === 'operations')!;
     const automation = pillars.find(({ id }) => id === 'automation')!;
     for (const locale of ['es', 'en'] as const) {
       expect(operations.summary[locale]).not.toMatch(/Apigee|New Relic/i);
       expect(operations.summary[locale]).toContain(locale === 'es' ? 'trazas' : 'traces');
-      expect(automation.example.detail[locale]).toContain(locale === 'es' ? 'seguridad' : 'security');
+      expect(automation.project).toBeUndefined();
+      expect(automation.example.detail[locale]).toContain(
+        locale === 'es' ? 'autorizo' : 'authorize',
+      );
     }
   });
 

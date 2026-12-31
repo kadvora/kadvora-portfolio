@@ -85,8 +85,8 @@ it('keeps hidden projects out of classification even when continuing an older ch
   );
   vi.stubGlobal('fetch', network);
   const settings = defaultSettings();
-  await settingsScope.run({ ...settings, hidden: settings.order }, async () => {
-    for (const project of settings.order) {
+  await settingsScope.run({ ...settings, hidden: settings.order, workflow: false }, async () => {
+    for (const project of [...settings.order, 'kadvora-project-manager']) {
       for (const text of ['Háblame de ' + project, '¿Qué más?']) {
         const result = await answer(
           { locale: 'es', project, messages: [{ role: 'user', content: text }] },
@@ -95,6 +95,20 @@ it('keeps hidden projects out of classification even when continuing an older ch
         expect(result).toMatchObject({ unknown: true });
       }
     }
+    for (const content of [
+      'Project Manager',
+      'What is PM?',
+      '¿Puede Forge desplegar por mí?',
+      'Kadvora Forge',
+      'E2E',
+    ]) {
+      const result = await answer(
+        { locale: 'es', messages: [{ role: 'user', content }] },
+        () => () => undefined,
+      );
+      expect(result).toMatchObject({ unknown: true, topic: 'unknown' });
+      expect(JSON.stringify(result)).not.toMatch(/forge|\/workflow\/|project.manager/i);
+    }
     expect(network).not.toHaveBeenCalled();
     const result = await answer(
       { locale: 'es', messages: [{ role: 'user', content: '¿Cuál es su experiencia?' }] },
@@ -102,7 +116,7 @@ it('keeps hidden projects out of classification even when continuing an older ch
     );
     expect(network).toHaveBeenCalledTimes(1);
     expect(String(network.mock.calls[0][1].body) + JSON.stringify(result)).not.toMatch(
-      /locksonar|kadvora.project.manager/i,
+      /locksonar|kadvora.portfolio|project.manager|forge|\/workflow\/|"engineering"/i,
     );
   });
 });

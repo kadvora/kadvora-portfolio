@@ -14,12 +14,12 @@ if (!audit) throw new Error('Provide LIGHTHOUSE_BIN with an installed Lighthouse
 const report = await mkdtemp(join(tmpdir(), 'portfolio-lighthouse-'));
 const profile = yaml.load(await readFile('src/content/knowledge/profile.yaml', 'utf8'));
 const { email, github, personalGithub, linkedin } = profile.links;
-const projects = ['projects/', 'projects/locksonar/', 'projects/kadvora-project-manager/'];
+const projects = ['projects/', 'projects/locksonar/', 'projects/kadvora-portfolio/'];
 const paths = process.env.MEASURE_HOME_ONLY
   ? ['']
   : process.env.MEASURE_PROJECTS_ONLY
     ? projects
-    : ['', ...projects];
+    : ['', 'workflow/', ...projects];
 const samples = Number(process.env.SAMPLES ?? 5);
 const result = [];
 const tasks = [];
@@ -51,12 +51,13 @@ try {
       jobs: true,
       freelance: true,
       chat,
+      workflow: true,
       budget: 1,
       perMinute: 8,
       perDay: 40,
       strikes: 3,
       banHours: 24,
-      order: ['kadvora-project-manager', 'locksonar'],
+      order: ['locksonar', 'kadvora-portfolio'],
       hidden: [],
     };
     db.prepare('INSERT INTO records VALUES (?,?,NULL)').run(

@@ -7,6 +7,7 @@ import { defaultSettings } from '@/lib/admin/settings';
 import { ChatStore, getStore } from '@/lib/chat/store';
 import { POST as click } from '@/pages/api/click';
 import { POST as chat } from '@/pages/api/chat';
+import { getDirtyFields, metricLabel, FIELD_LABELS } from '@/components/admin/presentation';
 import { interest, weeks } from '@/components/admin/Interest';
 
 const origin = 'https://example.test';
@@ -90,6 +91,24 @@ it('keeps professional contact, navigation, repositories, legal links and legacy
     enClicks: 2,
   });
 });
+it('tracks the workflow page and engineering topic independently of projects', async () => {
+  const settings = defaultSettings();
+  expect(getDirtyFields({ ...settings, workflow: false }, settings)).toEqual(['workflow']);
+  expect(FIELD_LABELS.workflow).toBe('Flujo de ingeniería E2E');
+  for (const lang of ['en', 'es']) {
+    await recordView('/' + lang + '/workflow/');
+    expect(metricLabel('routes', lang + '/workflow', [])).toBe('Flujo E2E · ' + lang.toUpperCase());
+  }
+  await recordTurn({ ...turn, topic: 'engineering' });
+  await recordTurn({ ...turn, topic: 'workflow' });
+  const day = await latest();
+  expect(day.routes).toEqual({ 'es/workflow': 1, 'en/workflow': 1 });
+  expect(day.topics).toEqual({ engineering: 1, workflow: 1 });
+  expect(interest([day])).toMatchObject({ visits: 2, projects: 0 });
+  for (const slug of settings.order) {
+    expect(interest([day]).project(slug)).toMatchObject({ en: 0, es: 0, questions: 0 });
+  }
+});
 it('discards hidden or unknown projects, invalid dimensions, excessive lengths and foreign origins', async () => {
   for (const raw of [
     'es:contact:email:abc',
@@ -104,7 +123,9 @@ it('discards hidden or unknown projects, invalid dimensions, excessive lengths a
   expect(await send('email', [], 'https://other.example')).toBe(400);
   for (const slug of ['hidden', 'locksonar'])
     expect(await send('es:home:demo:' + slug, ['locksonar'])).toBe(204);
-  expect(await send('en:detail:packagist:kadvora-project-manager')).toBe(204);
+  expect(await send('en:detail:packagist:kadvora-portfolio')).toBe(204);
+  expect(await send('es:home:case:kadvora-project-manager')).toBe(204);
+  expect(await send('en:home:case:workflow')).toBe(204);
   expect((await latest()).clicks).toBe(0);
 });
 it('bounds write bursts per process without storing a client key', async () => {

@@ -1,7 +1,27 @@
 import { getDictionary } from '@/i18n';
 import { careerSummary } from '@/lib/content/career';
-import { getProfile } from '@/lib/content/loader';
+import { getProfile, isWorkflowVisible } from '@/lib/content/loader';
 import type { ActiveLocale, Profile } from '@/lib/schemas/content';
+
+export function asksAboutEngineering(query: string) {
+  return /\b(?:(?:kadvora)?forge|e2e|engineering workflow|flujo de ingenieria)\b/i.test(query);
+}
+
+export function engineeringLink(locale: ActiveLocale) {
+  if (!isWorkflowVisible()) return '';
+  const label = locale === 'es' ? 'Flujo de Ingeniería E2E' : 'E2E Engineering Workflow';
+  return '[' + label + '](/' + locale + '/workflow/)';
+}
+
+export function engineeringReply(locale: ActiveLocale) {
+  const link = engineeringLink(locale);
+  if (!link) return;
+  const explanation =
+    locale === 'es'
+      ? 'Kadvora Forge no puede desplegar por ti. El panel privado consulta versiones y costes en modo de solo lectura. Solo puede registrar una propuesta inmutable que caduca a las 24 horas. Para publicar, una persona autorizada elige el commit e inicia un flujo independiente que verifica la política de producción.'
+      : 'Kadvora Forge cannot release an app for you. The private dashboard has read-only access to versions and costs. It can only record an immutable proposal that expires after 24 hours. An authorized person selects the commit and starts a separate release workflow that checks production policy.';
+  return explanation + '\n\n' + link;
+}
 
 type Subject = 'career' | keyof Profile['chatbotTechnicalContext']['expertise'];
 type Rule = { subject: Subject; hint: string; pattern: RegExp };
@@ -106,6 +126,7 @@ export function matchExpertise(locale: ActiveLocale, normalizedQuestion: string)
 }
 
 export function expertiseReply(locale: ActiveLocale, topic: string) {
+  if (topic === 'engineering') return engineeringReply(locale);
   return responseFor(
     locale,
     rules.find(({ subject }) => topic === 'bio.' + subject),

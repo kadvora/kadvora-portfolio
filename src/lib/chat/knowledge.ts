@@ -1,4 +1,5 @@
 import { getDictionary } from '@/i18n';
+import { engineeringReply } from './expertise';
 import { careerSummary } from '@/lib/content/career';
 import { getEducation, getProfile, getProjects } from '@/lib/content/loader';
 import { pickText, type ActiveLocale } from '@/lib/schemas/content';
@@ -53,6 +54,8 @@ export function compileKnowledgeBase(locale: ActiveLocale): CompiledKnowledge {
   lines.push(profile.chatbotTechnicalContext.overview[locale]);
   lines.push(profile.chatbotTechnicalContext.automation[locale]);
   lines.push(profile.chatbotTechnicalContext.workflow[locale]);
+  const engineering = engineeringReply(locale);
+  if (engineering) lines.push(engineering);
   lines.push(profile.chatbotTechnicalContext.incidents[locale]);
   lines.push(profile.chatbotTechnicalContext.liveMedia[locale]);
   for (const answer of Object.values(profile.chatbotTechnicalContext.expertise)) {

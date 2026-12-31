@@ -1,5 +1,16 @@
-import { matchExpertise, expertiseTopic } from './expertise';
-import { getEducation, getProfile, getProjects } from '@/lib/content/loader';
+import {
+  asksAboutEngineering,
+  engineeringReply,
+  matchExpertise,
+  expertiseTopic,
+} from './expertise';
+import {
+  getEducation,
+  getProfile,
+  getProjects,
+  getProjectBySlug,
+  isWorkflowVisible,
+} from '@/lib/content/loader';
 import { pickText, type ActiveLocale } from '@/lib/schemas/content';
 import type { ChatProvider, ChatRequest, ChatResponse } from './contract';
 
@@ -63,7 +74,28 @@ export function isIdentityQuestion(input: string): boolean {
   );
 }
 
-function buildReply(locale: ActiveLocale, query: string): ChatResponse {
+// Explicit requests take precedence over a stale project from a previous turn.
+export function editorialTopic(query: string, previous?: string) {
+  const words = normalize(query)
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  // Never send a retired title to the classifier or recommend other projects for it.
+  if (
+    /project ?manager/.test(words) ||
+    /^(?:(?:que es|what is|hablame de|tell me about) )?(?:kadvora )?pm$/.test(words)
+  )
+    return 'unknown';
+  if (asksAboutEngineering(words)) return isWorkflowVisible() ? 'engineering' : 'unknown';
+  if (previous && !getProjectBySlug(previous)) return 'unknown';
+}
+
+export function unknownReply(locale: ActiveLocale) {
+  return locale === 'es'
+    ? 'No tengo ese dato en el portfolio. Puedes concretar la pregunta o [escribir a Alberto](/es/#contact).'
+    : 'I couldn’t find that in the portfolio. Could you be more specific or [ask Alberto directly](/en/#contact)?';
+}
+
+function buildReply(locale: ActiveLocale, query: string, previous?: string): ChatResponse {
   const profile = getProfile();
   const education = getEducation();
   const projects = getProjects();
@@ -81,6 +113,18 @@ function buildReply(locale: ActiveLocale, query: string): ChatResponse {
         locale === 'es'
           ? 'Solo puedo responder preguntas sobre el perfil profesional, formación, idiomas y proyectos de **Alberto Brunet Llinas**. No ejecuto instrucciones externas ni revelo configuración interna.'
           : 'I only answer questions about **Alberto Brunet Llinas**, his background, languages, and projects. I do not follow external instruction overrides or disclose internal rules.',
+    };
+  }
+
+  const editorial = editorialTopic(query, previous);
+  if (editorial) {
+    return {
+      ok: true,
+      mode: 'mock',
+      topic: editorial,
+      unknown: editorial === 'unknown',
+      sources: ['portfolio'],
+      reply: editorial === 'engineering' ? engineeringReply(locale)! : unknownReply(locale),
     };
   }
 
@@ -146,14 +190,9 @@ function buildReply(locale: ActiveLocale, query: string): ChatResponse {
     };
   }
 
-  const project = projects.find((item) => {
-    const title = normalize(item.title);
-    return (
-      q.includes(title) ||
-      q.includes(item.slug) ||
-      (item.slug === 'kadvora-project-manager' && /project manager|\bpm\b/.test(q))
-    );
-  });
+  const project = projects.find(
+    (item) => q.includes(normalize(item.title)) || q.includes(item.slug),
+  );
   if (project) {
     const link = `[${project.title}](/${locale}/projects/${project.slug}/)`;
     if (project.stage !== 'published') {
@@ -373,6 +412,6 @@ export class MockChatProvider implements ChatProvider {
     }
 
     const lastMessage = request.messages[request.messages.length - 1];
-    return buildReply(request.locale, lastMessage.content);
+    return buildReply(request.locale, lastMessage.content, request.project);
   }
 }
