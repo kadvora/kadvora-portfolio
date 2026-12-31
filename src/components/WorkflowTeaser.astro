@@ -81,7 +81,9 @@ const planeAccents = [
       {workflow.zones.map((zone) => {
         const Icon = zoneIcons[zone.icon as keyof typeof zoneIcons] ?? ShieldCheck;
         const stepParam = zoneEntryStep[zone.id];
-        const href = stepParam ? `/${locale}/workflow/?step=${stepParam}` : `/${locale}/workflow/`;
+        const href = stepParam
+          ? `/${locale}/workflow/?scenario=e2e&step=${stepParam}`
+          : `/${locale}/workflow/`;
         return (
           <li data-reading-anchor class="relative">
             <a
