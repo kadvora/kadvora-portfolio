@@ -223,7 +223,7 @@ export default function PortfolioAssistant(props: PortfolioAssistantProps) {
         id={panelId}
         aria-label={copy.heading}
         hidden={!opening}
-        className="assistant-panel w-[min(460px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-[var(--surface)]"
+        className="assistant-panel overflow-hidden bg-[var(--surface)] sm:w-[min(460px,calc(100vw-2rem))] sm:rounded-2xl"
         style={{ boxShadow: 'var(--shadow-floating)' }}
       >
         {Panel ? (
@@ -241,7 +241,7 @@ export default function PortfolioAssistant(props: PortfolioAssistantProps) {
               ) : (
                 <p role="status">{copy.loading}</p>
               )}
-              <button type="button" onClick={close} aria-label={copy.closePanel}>
+              <button type="button" className="icon-button" onClick={close} aria-label={copy.closePanel}>
                 <X size={20} />
               </button>
             </div>

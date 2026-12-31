@@ -1,0 +1,125 @@
+---
+import { Check, ChevronDown, Lock } from 'lucide-react';
+import type { Dictionary } from '@/i18n';
+
+interface Props {
+  copy: Dictionary['workflow'];
+  teaser?: boolean;
+}
+
+const { copy, teaser = false } = Astro.props;
+const planes = teaser ? copy.teaserPlanes : copy.planes;
+const planeAccents = [
+  { color: 'var(--wf-boundary-text)', border: 'var(--wf-boundary)' },
+  { color: 'var(--wf-boundary-alt-text)', border: 'var(--wf-boundary-alt)' },
+  { color: 'var(--wf-human-text)', border: 'var(--wf-human)' },
+];
+---
+
+<div class:list={['grid grid-cols-1 gap-2.5 lg:grid-cols-3 lg:gap-4', teaser ? 'mt-5' : 'mt-7']}>
+  {planes.map((plane, idx) => {
+    const accent = planeAccents[idx] ?? planeAccents[0];
+    const id = `workflow-plane-${idx + 1}`;
+    return (
+      <article
+        data-reading-anchor
+        class:list={[
+          'flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:gap-4 lg:p-5',
+          teaser && 'lg:justify-between',
+        ]}
+      >
+        <h3 class:list={['font-display text-base font-bold leading-snug text-[var(--fg)]', !teaser && 'lg:text-lg']}>
+          <button
+            type="button"
+            data-workflow-toggle="block"
+            aria-expanded="false"
+            aria-controls={id}
+            disabled
+            class="group flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left enabled:hover:bg-[var(--elevated)] lg:min-h-0 lg:cursor-default lg:p-0"
+          >
+            <span class="border-l-2 pl-3" style={`border-color: ${accent.border}`}>{plane.title}</span>
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-[var(--accent-text)] group-aria-expanded:rotate-180 motion-safe:transition-transform lg:hidden [@media(scripting:none)]:hidden" />
+          </button>
+        </h3>
+        <div id={id} class="hidden px-4 pt-2 pb-4 lg:block lg:p-0 [@media(scripting:none)]:block">
+          {'limit' in plane ? (
+            <dl class="space-y-3 text-sm">
+              <div class="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg)]"
+                  style={`color: ${accent.color}`}
+                >
+                  <Check size={12} />
+                </span>
+                <div class="min-w-0">
+                  <dt class="sr-only">{copy.teaserCanLabel}</dt>
+                  <dd class="leading-relaxed text-[var(--fg)]">{plane.can}</dd>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--fg-muted)]"
+                >
+                  <Lock size={11} />
+                </span>
+                <div class="min-w-0">
+                  <dt class="sr-only">{copy.teaserLimitLabel}</dt>
+                  <dd class="leading-relaxed text-[var(--fg-muted)]">{plane.limit}</dd>
+                </div>
+              </div>
+            </dl>
+          ) : (
+            <dl class="space-y-2.5 text-sm">
+              <div>
+                <dt class="font-mono text-[11px] font-semibold text-[var(--accent-text)] uppercase">
+                  {copy.planeCanLabel}
+                </dt>
+                <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.can}</dd>
+              </div>
+              <div>
+                <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
+                  {copy.planeOutLabel}
+                </dt>
+                <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.out}</dd>
+              </div>
+              <div>
+                <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
+                  {copy.planeEvidenceLabel}
+                </dt>
+                <dd class="mt-0.5 leading-relaxed text-[var(--fg)]">{plane.evidence}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      </article>
+    );
+  })}
+</div>
+
+<script is:inline data-astro-rerun>
+  (() => {
+    const desktop = matchMedia('(min-width: 64rem)');
+    document.querySelectorAll('[data-workflow-toggle]').forEach((button) => {
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      const display = button.dataset.workflowToggle;
+      let open = false;
+      const sync = () => {
+        button.disabled = display === 'block' && desktop.matches;
+        button.setAttribute('aria-expanded', String(open || button.disabled));
+        panel.classList.toggle('hidden', !open);
+        panel.classList.toggle(display, open);
+      };
+      button.onclick = () => {
+        open = !open;
+        sync();
+      };
+      sync();
+      if (display === 'block') {
+        desktop.addEventListener('change', sync);
+        document.addEventListener('astro:before-swap', () => desktop.removeEventListener('change', sync), { once: true });
+      }
+    });
+  })();
+</script>

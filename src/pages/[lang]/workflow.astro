@@ -2,6 +2,7 @@
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ExternalLink from '@/components/ExternalLink.astro';
+import WorkflowPlanes from '@/components/workflow/WorkflowPlanes.astro';
 import { WorkflowSimulator } from '@/components/workflow/WorkflowSimulator';
 import { getDictionary, isActiveLocale } from '@/i18n';
 import { getProjectBySlug, isWorkflowVisible } from '@/lib/content/loader';
@@ -26,17 +27,17 @@ const initialStepId = rawStep && workflow.stepById.has(rawStep) ? rawStep : null
 ---
 
 <BaseLayout locale={locale} title={copy.metaTitle} description={copy.metaDescription}>
-  <article class="pb-20 pt-8 sm:pt-12">
+  <article class="pb-20 pt-5 sm:pt-10">
     <header class="page-width">
       <a class="text-link text-sm" href={`/${locale}/`}>
         <ArrowLeft size={16} aria-hidden="true" />
         {copy.backToHome}
       </a>
-      <p class="mt-6 font-mono text-xs font-semibold tracking-wider text-[var(--accent-text)] uppercase">
+      <p class="mt-3 font-mono text-xs font-semibold tracking-wider text-[var(--accent-text)] uppercase">
         {copy.eyebrow}
       </p>
       <h1 class="section-title mt-2.5 max-w-[24ch]">{workflow.meta.title[locale]}</h1>
-      <p class="mt-4 max-w-[66ch] text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
+      <p class="mt-2 max-w-[66ch] text-sm leading-snug text-[var(--fg-muted)] sm:text-base">
         {workflow.meta.subtitle[locale]}
       </p>
     </header>
@@ -45,7 +46,7 @@ const initialStepId = rawStep && workflow.stepById.has(rawStep) ? rawStep : null
     <section
       aria-label={workflow.meta.title[locale]}
       data-reading-anchor
-      class="mx-auto mt-8 w-[min(94%,90rem)]"
+      class="mx-auto mt-4 w-[94%] lg:w-[96%] xl:w-[min(94%,90rem)]"
     >
       <WorkflowSimulator
         client:load
@@ -116,33 +117,7 @@ const initialStepId = rawStep && workflow.stepById.has(rawStep) ? rawStep : null
       <h2 class="section-title">{copy.planesHeading}</h2>
       <p class="mt-3 max-w-[65ch] text-[var(--fg-muted)]">{copy.planesIntro}</p>
 
-      <div class="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {copy.planes.map((plane) => (
-          <article class="flex flex-col gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h3 class="font-display text-lg font-bold text-[var(--fg)]">{plane.title}</h3>
-            <dl class="space-y-2.5 text-sm">
-              <div>
-                <dt class="font-mono text-[11px] font-semibold text-[var(--accent-text)] uppercase">
-                  {copy.planeCanLabel}
-                </dt>
-                <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.can}</dd>
-              </div>
-              <div>
-                <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
-                  {copy.planeOutLabel}
-                </dt>
-                <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.out}</dd>
-              </div>
-              <div>
-                <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
-                  {copy.planeEvidenceLabel}
-                </dt>
-                <dd class="mt-0.5 leading-relaxed text-[var(--fg)]">{plane.evidence}</dd>
-              </div>
-            </dl>
-          </article>
-        ))}
-      </div>
+      <WorkflowPlanes copy={copy} />
 
       <div class="mt-6 flex items-start gap-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-tint)] p-4 sm:p-5">
         <ShieldCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-[var(--accent-text)]" />
@@ -211,3 +186,9 @@ const initialStepId = rawStep && workflow.stepById.has(rawStep) ? rawStep : null
     </section>
   </article>
 </BaseLayout>
+
+<style>
+  :global(body:has([data-workflow-sheet][open])) {
+    overflow: hidden;
+  }
+</style>

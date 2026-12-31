@@ -451,7 +451,16 @@ html[data-workflow-modal-open] .assistant-float {
     transform-origin: top right;
   }
 }
-@media (max-width: 500px) {
+@media (max-width: 639px) {
   html { scrollbar-gutter: auto; }
-  .assistant-panel { right: 1rem; }
+  html:has(.assistant-panel:not([hidden])) { overflow: hidden; }
+  .assistant-panel {
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border-radius: 0;
+    z-index: 60;
+  }
 }

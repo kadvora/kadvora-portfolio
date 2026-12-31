@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Gauge,
   ListOrdered,
   Map as MapIcon,
+  MoreHorizontal,
   Pause,
   Play,
   RotateCcw,
@@ -18,8 +21,9 @@ import {
   serializeWorkflowState,
   workflowReducer,
   type WorkflowSelection,
-  type WorkflowView,
+  type WorkflowAction,
 } from '@/lib/workflow/engine';
+import { WorkflowSheet } from './WorkflowSheet';
 import { ScenarioSelector } from './ScenarioSelector';
 import { WorkflowCanvas } from './WorkflowCanvas';
 import { WorkflowInspector } from './WorkflowInspector';
@@ -41,8 +45,11 @@ const SPEED_OPTIONS = [
   { id: 'fast', label: '1.5×', ms: 2800 },
 ] as const;
 type SpeedId = (typeof SPEED_OPTIONS)[number]['id'];
-const NARROW_THRESHOLD_PX = 980;
-const COMPACT_SELECTOR_PX = 760;
+const NARROW_THRESHOLD_PX = 920;
+const COMPACT_SELECTOR_PX = 1040;
+const DOCK_THRESHOLD_PX = 1060;
+const controlClass = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-40';
+const arrowClass = `${controlClass} max-sm:border-0 max-sm:bg-transparent max-sm:hover:bg-[var(--elevated)]`;
 
 function initialDeterministicState(
   initialScenarioId?: string | null,
@@ -53,24 +60,28 @@ function initialDeterministicState(
 
 export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStepId }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const canvasViewportRef = useRef<HTMLDivElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const indexRef = useRef<HTMLDialogElement>(null);
+  const scrollBeforeExpand = useRef(0);
+  const dockClosed = useRef(false);
+  const previousDock = useRef(true);
   const expandedDialogRef = useRef<HTMLDialogElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const wasExpandedRef = useRef(false);
   const userPickedViewRef = useRef(false);
   const hydratedRef = useRef(false);
-  const restoredFromStorageRef = useRef(false);
-  const lastNarrowBucketRef = useRef<boolean | null>(null);
+  const lastInlineWidth = useRef<number | null>(null);
 
   const [state, dispatch] = useReducer(workflowReducer, undefined, () =>
     initialDeterministicState(initialScenarioId, initialStepId),
   );
   const [containerWidth, setContainerWidth] = useState(1280);
   const [expanded, setExpanded] = useState(false);
+  const [touch, setTouch] = useState(false);
   const [speed, setSpeed] = useState<SpeedId>('normal');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [cameraCommand, setCameraCommand] = useState<{
-    seq: number;
     kind: 'fit' | 'zoom-in' | 'zoom-out';
   } | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -80,9 +91,10 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
     try {
       const saved = window.sessionStorage.getItem(STORAGE_KEY);
       if (saved) {
-        restoredFromStorageRef.current = true;
         userPickedViewRef.current = true;
         const restored = restoreWorkflowState(saved, { initialScenarioId, initialStepId });
+        dockClosed.current = restored.view === 'map' && !restored.inspectorOpen &&
+          rootRef.current!.clientWidth >= DOCK_THRESHOLD_PX;
         dispatch({ type: 'restore', state: restored });
       }
     } catch {
@@ -105,31 +117,45 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const applyWidth = (width: number) => {
+    const measure = () => {
+      const width = expanded ? window.innerWidth : el.getBoundingClientRect().width;
       if (width <= 0) return;
       setContainerWidth(width);
-      const nextNarrow = width < NARROW_THRESHOLD_PX;
-      const previousNarrow = lastNarrowBucketRef.current;
-      lastNarrowBucketRef.current = nextNarrow;
-      // Ignore height-only ResizeObserver ticks and respect restored or explicit user views.
-      const crossedThreshold = previousNarrow !== null && previousNarrow !== nextNarrow;
-      const initialUnrestored = previousNarrow === null && !restoredFromStorageRef.current;
-      if (!userPickedViewRef.current && (initialUnrestored || crossedThreshold)) {
-        const preferred: WorkflowView = nextNarrow ? 'walkthrough' : 'map';
-        dispatch({ type: 'set-view', view: preferred });
-        if (nextNarrow) {
-          dispatch({ type: 'set-inspector', open: false });
-        }
+      if (expanded) return;
+      const narrow = width < NARROW_THRESHOLD_PX;
+      const previous = lastInlineWidth.current;
+      lastInlineWidth.current = width;
+      const viewChanged = previous === null || (previous < NARROW_THRESHOLD_PX) !== narrow;
+      if (!userPickedViewRef.current && viewChanged) {
+        dispatch({ type: 'set-view', view: narrow ? 'walkthrough' : 'map' });
+      }
+      // Only real width transitions can uncover a toolbar hidden behind the navbar.
+      if (previous !== null && (viewChanged || (previous < DOCK_THRESHOLD_PX) !== (width < DOCK_THRESHOLD_PX))) {
+        window.requestAnimationFrame(() => {
+          const rect = workspaceRef.current?.getBoundingClientRect();
+          if (!rect || rect.top >= 73 || rect.bottom < 200) return;
+          const bar = controlsRef.current;
+          const sticky = bar && getComputedStyle(bar).position === 'sticky';
+          window.scrollBy({ top: rect.top - 73 - (sticky ? bar.offsetHeight : 0), behavior: 'instant' });
+        });
       }
     };
-    applyWidth(el.getBoundingClientRect().width);
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width;
-      if (width) applyWidth(width);
-    });
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [expanded]);
+
+  useEffect(() => {
+    const media = window.matchMedia('(pointer: coarse)');
+    const sync = () => setTouch(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
   }, []);
 
   // Live prefers-reduced-motion tracking
@@ -157,7 +183,10 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
     }
   }, [state]);
 
-  const stepIntervalMs = SPEED_OPTIONS.find((s) => s.id === speed)?.ms ?? 4500;
+  const speedIndex = SPEED_OPTIONS.findIndex(option => option.id === speed);
+  const { ms: stepIntervalMs, label: speedLabel } = SPEED_OPTIONS[speedIndex];
+  const nextSpeed = SPEED_OPTIONS[(speedIndex + 1) % SPEED_OPTIONS.length];
+  const speedHint = copy.speedLabel.replace('{current}', speedLabel).replace('{next}', nextSpeed.label);
 
   // Single cancelable autoplay timer; stops on hidden tab or unmount
   useEffect(() => {
@@ -182,7 +211,8 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
       if (wasExpandedRef.current) {
         wasExpandedRef.current = false;
         window.requestAnimationFrame(() => {
-          rootRef.current?.querySelector<HTMLElement>('[data-workflow-expand-toggle]')?.focus();
+          rootRef.current?.querySelector<HTMLElement>('[data-workflow-expand-toggle]')?.focus({ preventScroll: true });
+          window.scrollTo({ top: scrollBeforeExpand.current, behavior: 'instant' });
         });
       }
       return;
@@ -199,7 +229,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
       setExpanded(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
+      if (event.key !== 'Tab' || (event.target as Element).closest('dialog') !== dialog) return;
       const focusable = Array.from(
         dialog.querySelectorAll<HTMLElement>(
           'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -236,8 +266,38 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
   const step = tour[stepIndex] ?? tour[0];
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === tour.length - 1;
-  const isNarrow = containerWidth < NARROW_THRESHOLD_PX && !expanded;
-  const isCompactSelector = containerWidth < COMPACT_SELECTOR_PX && !expanded;
+  const walkthrough = state.view === 'walkthrough';
+  const isCompactSelector = containerWidth < COMPACT_SELECTOR_PX;
+  const dock = !walkthrough && containerWidth >= DOCK_THRESHOLD_PX;
+  const compactExpanded = expanded && isCompactSelector;
+
+  // A docked panel must never turn into an unsolicited modal after rotation.
+  const inspectorOpen = previousDock.current === dock ? state.inspectorOpen : dock && !dockClosed.current;
+  useEffect(() => {
+    if (previousDock.current === dock) return;
+    previousDock.current = dock;
+    dispatch({ type: 'set-inspector', open: dock && !dockClosed.current });
+  }, [dock]);
+
+  const navigate = (action: WorkflowAction, focusHeading = false) => {
+    indexRef.current?.close();
+    dispatch(action);
+    if (!dock) dispatch({ type: 'set-inspector', open: false });
+    if (!walkthrough) return;
+    window.requestAnimationFrame(() => {
+      const bar = controlsRef.current;
+      const workspace = workspaceRef.current;
+      if (!bar || !workspace) return;
+      if (focusHeading) workspace.querySelector('h3')?.focus({ preventScroll: true });
+      const stickyBottom = parseFloat(getComputedStyle(bar).top) + bar.getBoundingClientRect().height;
+      const { top } = workspace.getBoundingClientRect();
+      if (top >= stickyBottom - 8 && top <= window.innerHeight - 140) return;
+      window.scrollBy({
+        top: top - stickyBottom,
+        behavior: reducedMotion ? 'instant' : 'smooth',
+      });
+    });
+  };
 
   // Announce step transitions politely
   const didMountRef = useRef(false);
@@ -260,15 +320,15 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
     ) {
       lastTriggerRef.current = active;
     }
+    if (dock) dockClosed.current = false;
     dispatch({ type: 'select', selection });
-  }, []);
+  }, [dock]);
 
   const handleCloseInspector = useCallback(() => {
-    if (isNarrow || state.view === 'walkthrough') {
-      dispatch({ type: 'select', selection: null });
-    }
+    if (dock) dockClosed.current = true;
+    else dispatch({ type: 'select', selection: null });
     dispatch({ type: 'set-inspector', open: false });
-  }, [isNarrow, state.view]);
+  }, [dock]);
 
   // Scoped keyboard shortcuts (never steal input/button/chat keys)
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -286,17 +346,17 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
       return;
     }
 
-    // Let the native inspector modal dialog handle Escape via its own cancel event.
-    if (event.key === 'Escape' && target.closest('dialog[data-workflow-inspector-dialog]')) {
+    // Dialogs handle their own keyboard navigation and Escape.
+    if (target.closest('[data-workflow-inspector-dialog], [data-workflow-sheet]')) {
       return;
     }
 
     if (event.key === 'ArrowRight') {
       event.preventDefault();
-      dispatch({ type: 'next' });
+      navigate({ type: 'next' });
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      dispatch({ type: 'previous' });
+      navigate({ type: 'previous' });
     } else if (event.key === ' ') {
       if (tag === 'button' || tag === 'a' || tag === 'summary') return;
       event.preventDefault();
@@ -305,7 +365,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
       if (expanded) {
         event.preventDefault();
         setExpanded(false);
-      } else if (state.selection) {
+      } else if (state.selection && dock) {
         event.preventDefault();
         dispatch({ type: 'back-to-step' });
       } else if (state.playing) {
@@ -314,30 +374,115 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
       }
     } else if (state.view === 'map' && (event.key === '+' || event.key === '=')) {
       event.preventDefault();
-      setCameraCommand({ seq: Date.now(), kind: 'zoom-in' });
+      setCameraCommand({ kind: 'zoom-in' });
     } else if (state.view === 'map' && event.key === '-') {
       event.preventDefault();
-      setCameraCommand({ seq: Date.now(), kind: 'zoom-out' });
+      setCameraCommand({ kind: 'zoom-out' });
     } else if (state.view === 'map' && event.key === '0') {
       event.preventDefault();
-      setCameraCommand({ seq: Date.now(), kind: 'fit' });
+      setCameraCommand({ kind: 'fit' });
     }
   };
 
-  const otherScenarios = data.scenarios.filter((s) => s.id !== scenario.id);
+  const nextScenario = data.scenarios[(data.scenarios.indexOf(scenario) + 1) % data.scenarios.length];
   const stepLabel = copy.stepOf
     .replace('{current}', String(stepIndex + 1))
     .replace('{total}', String(tour.length));
 
-  const simulatorContent = (
+  const indexButton = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg font-mono text-sm font-semibold transition-colors';
+  const inactiveIndex = 'text-[var(--fg-muted)] hover:bg-[var(--elevated)] hover:text-[var(--fg)]';
+  const endpoint = (idx: number) => {
+    const item = tour[idx];
+    const label = `${idx + 1}. ${item.title[locale]}`;
+    return (
+      <button
+        type="button"
+        aria-current={idx === stepIndex ? 'step' : undefined}
+        aria-label={label}
+        title={label}
+        onClick={() => navigate({ type: 'go-to-step', stepId: item.id })}
+        className={`${indexButton} ${idx === stepIndex ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : inactiveIndex}`}
+      >
+        {idx + 1}
+      </button>
+    );
+  };
+
+  const controls = (
     <div
-      className={[
-        'flex flex-col overflow-hidden border border-[var(--border-strong)] bg-[var(--surface)]',
-        expanded ? 'h-full w-full rounded-none border-0' : 'rounded-2xl shadow-sm',
-      ].join(' ')}
+      ref={controlsRef}
+      data-workflow-controls
+      className={`shrink-0 bg-[var(--surface)] px-1 min-[380px]:px-2 sm:px-4 ${expanded ? 'py-1' : 'py-2'} ${walkthrough
+        ? 'sticky top-[73px] z-20 border-b border-[var(--border)] shadow-sm'
+        : 'relative z-10 rounded-b-2xl border-t border-[var(--border)]'}`}
     >
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[3px] overflow-hidden bg-[var(--border)]/45">
+        {state.playing ? (
+          <div
+            key={`${state.scenarioId}-${state.stepId}-${speed}`}
+            className="workflow-progress-bar h-full w-full bg-[var(--accent)]"
+            style={{ '--workflow-step-ms': `${stepIntervalMs}ms` } as React.CSSProperties}
+          />
+        ) : (
+          <div className="h-full origin-left bg-[var(--accent)] transition-transform" style={{ transform: `scaleX(${(stepIndex + 1) / tour.length})` }} />
+        )}
+      </div>
+      <div className={`flex items-center min-[380px]:gap-1 sm:gap-2 ${walkthrough ? 'mx-auto max-w-3xl' : expanded ? '' : 'xl:pr-16'}`}>
+        <button type="button" className={arrowClass} disabled={isFirst} aria-label={copy.previous} title={copy.previous} onClick={() => navigate({ type: 'previous' })}>
+          <ChevronLeft size={19} aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={() => dispatch({ type: state.playing ? 'pause' : 'play' })}
+          aria-label={state.playing ? copy.pause : copy.play}
+          className="btn-accent inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold sm:min-w-36 sm:px-4"
+        >
+          {state.playing ? <Pause size={17} aria-hidden /> : <Play size={17} aria-hidden />}
+          <span className="hidden sm:inline">{state.playing ? copy.pause : copy.play}</span>
+        </button>
+        <button type="button" className={arrowClass} disabled={isLast} aria-label={copy.next} title={copy.next} onClick={() => navigate({ type: 'next' })}>
+          <ChevronRight size={19} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={`inline-flex min-h-11 w-13 min-w-11 items-center justify-center gap-1.5 rounded-full border font-mono text-xs font-semibold tabular-nums transition-colors sm:ml-1 sm:w-20 ${speed === 'normal'
+            ? 'border-[var(--border)] bg-transparent text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--elevated)] hover:text-[var(--fg)]'
+            : 'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)] hover:border-[var(--accent)]'}`}
+          aria-label={speedHint}
+          title={speedHint}
+          onClick={() => setSpeed(nextSpeed.id)}
+        >
+          <Gauge size={14} aria-hidden className="hidden sm:block" />
+          {speedLabel}
+        </button>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden whitespace-nowrap text-xs font-semibold text-[var(--fg-muted)] sm:inline">{stepLabel}</span>
+          <nav aria-label={copy.stepIndexLabel} className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] p-0.5">
+            {endpoint(0)}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`${copy.stepIndexLabel} · ${stepLabel}`}
+              title={copy.stepIndexLabel}
+              onClick={() => {
+                dispatch({ type: 'pause' });
+                indexRef.current?.showModal();
+              }}
+              className={`${indexButton} ${isFirst || isLast ? inactiveIndex : 'bg-[var(--accent-tint)] text-[var(--accent-text)]'}`}
+            >
+              <MoreHorizontal size={18} aria-hidden />
+            </button>
+            {endpoint(tour.length - 1)}
+          </nav>
+        </div>
+      </div>
+    </div>
+  );
+
+  const simulatorContent = (
+    <div className={`flex flex-col overflow-x-clip bg-[var(--surface)] ${expanded ? 'h-full w-full' : 'rounded-2xl border border-[var(--border-strong)] shadow-sm'}`}>
       {/* Top toolbar: scenarios + view switch */}
-      <div className="flex flex-col gap-3 border-b border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className={`relative flex shrink-0 gap-2 border-b border-[var(--border)] bg-[var(--surface)] sm:items-start ${compactExpanded ? 'z-10 items-center p-2' : 'flex-col rounded-t-2xl p-2.5 sm:flex-row sm:p-3'}`}>
         <div className="min-w-0 flex-1">
           <ScenarioSelector
             scenarios={data.scenarios}
@@ -345,18 +490,20 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
             locale={locale}
             label={copy.scenarioLabel}
             compact={isCompactSelector}
-            onSelect={(scenarioId) => dispatch({ type: 'set-scenario', scenarioId })}
+            onSelect={(scenarioId) => navigate({ type: 'set-scenario', scenarioId })}
           />
-          <p className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)] sm:text-sm">
-            {scenario.summary[locale]}
-          </p>
+          {!expanded && (
+            <p className="mt-1.5 hidden text-xs leading-snug text-[var(--fg-muted)] sm:block sm:text-sm">
+              {scenario.summary[locale]}
+            </p>
+          )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <div
+        <div className="flex shrink-0 items-center gap-2">
+          {!compactExpanded && <div
             role="group"
             aria-label={copy.viewLabel}
-            className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1"
+            className="inline-flex w-full rounded-xl border sm:w-auto border-[var(--border)] bg-[var(--bg)] p-1"
           >
             <button
               type="button"
@@ -364,10 +511,9 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
               onClick={() => {
                 userPickedViewRef.current = true;
                 dispatch({ type: 'set-view', view: 'map' });
-                if (!isNarrow) dispatch({ type: 'set-inspector', open: true });
               }}
               className={[
-                'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
+                'inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1.5 sm:flex-auto rounded-lg px-3 text-xs font-semibold transition-colors',
                 state.view === 'map'
                   ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                   : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
@@ -383,10 +529,9 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
                 userPickedViewRef.current = true;
                 if (expanded) setExpanded(false);
                 dispatch({ type: 'set-view', view: 'walkthrough' });
-                dispatch({ type: 'set-inspector', open: false });
               }}
               className={[
-                'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
+                'inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1.5 sm:flex-auto rounded-lg px-3 text-xs font-semibold transition-colors',
                 state.view === 'walkthrough'
                   ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
                   : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
@@ -395,14 +540,14 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
               <ListOrdered size={14} aria-hidden={true} />
               {copy.walkthroughView}
             </button>
-          </div>
+          </div>}
 
           {expanded && (
             <button
               type="button"
               onClick={() => setExpanded(false)}
               aria-label={copy.collapseMap}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               <X size={18} aria-hidden={true} />
             </button>
@@ -410,16 +555,15 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
         </div>
       </div>
 
-      {/* Main workspace: Map + Inspector (desktop) or Walkthrough + Modal Inspector */}
+      {walkthrough && controls}
       <div
-        className={[
-          'relative flex min-h-0 flex-1',
-          state.view === 'map'
-            ? expanded
-              ? 'flex-row'
-              : 'flex-row lg:h-[clamp(560px,calc(100svh-240px),680px)] lg:flex-none lg:overflow-hidden'
-            : 'flex-col',
-        ].join(' ')}
+        ref={workspaceRef}
+        data-workflow-workspace
+        className={`relative flex min-h-0 ${walkthrough
+          ? 'flex-col'
+          : expanded
+            ? 'flex-1'
+            : 'h-[clamp(380px,56dvh,480px)] sm:h-[clamp(440px,58dvh,560px)] lg:h-[clamp(500px,calc(100svh-240px),680px)]'}`}
       >
         {state.view === 'map' ? (
           <WorkflowCanvas
@@ -434,15 +578,22 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
             playing={state.playing}
             reducedMotion={reducedMotion}
             expanded={expanded}
-            inspectorOpen={state.inspectorOpen}
-            showInspectorToggle={!isNarrow}
+            inspectorOpen={inspectorOpen}
+            touch={touch}
             cameraCommand={cameraCommand}
-            viewportRef={canvasViewportRef}
             onSelect={handleSelect}
-            onToggleExpanded={() => setExpanded((prev) => !prev)}
-            onToggleInspector={() =>
-              dispatch({ type: 'set-inspector', open: !state.inspectorOpen })
-            }
+            onToggleExpanded={() => {
+              if (!expanded) scrollBeforeExpand.current = window.scrollY;
+              setExpanded(!expanded);
+            }}
+            onToggleInspector={() => {
+              if (inspectorOpen) handleCloseInspector();
+              else {
+                lastTriggerRef.current = document.activeElement as HTMLElement;
+                if (dock) dockClosed.current = false;
+                dispatch({ type: 'set-inspector', open: true });
+              }
+            }}
           />
         ) : (
           <WorkflowWalkthrough
@@ -450,10 +601,10 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
             copy={copy}
             scenario={scenario}
             step={step}
-            stepIndex={stepIndex}
-            totalSteps={tour.length}
+            stepLabel={stepLabel}
             selection={state.selection}
             onSelect={handleSelect}
+            onOpenCatalog={() => dispatch({ type: 'pause' })}
             onOpenStepDetails={() => {
               const active = document.activeElement;
               if (
@@ -475,174 +626,74 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
           step={step}
           stepIndex={stepIndex}
           selection={state.selection}
-          modal={isNarrow || state.view === 'walkthrough'}
-          open={state.inspectorOpen}
+          modal={!dock}
+          open={inspectorOpen}
           onClose={handleCloseInspector}
           onBackToStep={() => dispatch({ type: 'back-to-step' })}
           onSelect={handleSelect}
-          onGoToStep={(stepId) => dispatch({ type: 'go-to-step', stepId })}
+          onGoToStep={(stepId) => navigate({ type: 'go-to-step', stepId })}
           returnFocusTo={lastTriggerRef}
         />
       </div>
 
-      {/* Closing prompt banner on the last step */}
+      {walkthrough && !isLast && (
+        <div className="mx-auto flex w-full max-w-3xl items-stretch gap-2 p-3 sm:px-6 sm:py-5">
+          {!isFirst && (
+            <button type="button" className={`${controlClass} gap-1 text-xs font-semibold sm:px-3`} aria-label={copy.previous} onClick={(event) => navigate({ type: 'previous' }, event.detail === 0)}>
+              <ChevronLeft size={17} aria-hidden />
+              <span className="hidden sm:inline">{copy.previous}</span>
+            </button>
+          )}
+          <button type="button" className="btn-accent flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-snug" onClick={(event) => navigate({ type: 'next' }, event.detail === 0)}>
+            <span>{copy.next}: {tour[stepIndex + 1].title[locale]}</span>
+            <ArrowRight size={18} aria-hidden className="shrink-0" />
+          </button>
+        </div>
+      )}
+      {!walkthrough && !expanded && controls}
       {isLast && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--accent-border)] bg-[var(--accent-tint)] px-4 py-3">
-          <p className="text-sm font-medium text-[var(--fg)]">{copy.closingQuestion}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'restart' })}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
-            >
-              <RotateCcw size={14} aria-hidden={true} />
+        <div className={`relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--accent-tint)] px-3 sm:px-4 ${expanded ? 'py-1.5' : 'py-3 xl:pr-20'} ${walkthrough ? 'mt-3 rounded-b-2xl' : ''}`}>
+          {!(expanded && containerWidth < 640) && <p className="text-sm font-medium">{copy.closingQuestion}</p>}
+          <div className="flex flex-1 items-stretch justify-end gap-2 sm:flex-none">
+            <button type="button" onClick={() => navigate({ type: 'restart' })} className={`${controlClass} gap-1.5 px-3 text-xs font-semibold`}>
+              <RotateCcw size={14} aria-hidden />
               {copy.restart}
             </button>
-            {otherScenarios[0] && (
+            {nextScenario && (
               <button
                 type="button"
-                onClick={() =>
-                  dispatch({ type: 'set-scenario', scenarioId: otherScenarios[0].id })
-                }
-                className="btn-accent inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                onClick={() => navigate({ type: 'set-scenario', scenarioId: nextScenario.id })}
+                className="btn-accent inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-semibold"
               >
-                {copy.exploreAnother}: {otherScenarios[0].label[locale]}
+                {copy.exploreAnother}
               </button>
             )}
           </div>
         </div>
       )}
-
-      {/* Playback controls bar with live animated step progress bar */}
-      <div className="relative flex flex-col gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 xl:pr-20">
-        {/* Continuous step progress bar visible immediately when playing */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] overflow-hidden bg-[var(--border)]/45"
-        >
-          {state.playing ? (
-            <div
-              key={`${state.scenarioId}-${state.stepId}-${speed}`}
-              className="workflow-progress-bar h-full w-full bg-[var(--accent)]"
-              style={{ '--workflow-step-ms': `${stepIntervalMs}ms` } as React.CSSProperties}
-            />
-          ) : (
-            <div
-              className="h-full bg-[var(--accent)]/60 transition-all duration-300"
-              style={{ width: `${((stepIndex + 1) / tour.length) * 100}%` }}
-            />
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              dispatch({ type: 'restart' });
-              if (state.view === 'map') setCameraCommand({ seq: Date.now(), kind: 'fit' });
-            }}
-            aria-label={copy.restart}
-            title={copy.restart}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
-          >
-            <RotateCcw size={16} aria-hidden={true} />
-          </button>
-          <button
-            type="button"
-            disabled={isFirst}
-            onClick={() => dispatch({ type: 'previous' })}
-            aria-label={copy.previous}
-            title={copy.previous}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeft size={18} aria-hidden={true} />
-          </button>
-          <button
-            type="button"
-            onClick={() => dispatch({ type: state.playing ? 'pause' : 'play' })}
-            aria-label={state.playing ? copy.pause : copy.play}
-            className="btn-accent inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
-          >
-            {state.playing ? (
-              <>
-                <Pause size={16} aria-hidden={true} />
-                <span>{copy.pause}</span>
-              </>
-            ) : (
-              <>
-                <Play size={16} aria-hidden={true} />
-                <span>{copy.play}</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            disabled={isLast}
-            onClick={() => dispatch({ type: 'next' })}
-            aria-label={copy.next}
-            title={copy.next}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronRight size={18} aria-hidden={true} />
-          </button>
-          <div
-            role="group"
-            aria-label={copy.speedLabel}
-            className="ml-1 inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-0.5"
-          >
-            {SPEED_OPTIONS.map((opt) => {
-              const active = opt.id === speed;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSpeed(opt.id)}
-                  className={[
-                    'inline-flex min-h-10 items-center justify-center rounded-lg px-2.5 font-mono text-xs font-semibold transition-colors',
-                    active
-                      ? 'bg-[var(--accent-tint)] text-[var(--accent-text)] ring-1 ring-[var(--accent)]'
-                      : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
-                  ].join(' ')}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          <span className="ml-1 font-mono text-xs font-semibold text-[var(--accent-text)]">
-            {stepLabel}
-          </span>
-        </div>
-
-        {/* Selectable step index (clean 5x2 grid on narrow mobile, inline row on desktop) */}
-        <nav
-          aria-label={copy.stepIndexLabel}
-          className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-1"
-        >
-          {tour.map((item, idx) => {
-            const active = item.id === step.id;
-            return (
+      {!walkthrough && expanded && controls}
+      <WorkflowSheet dialogRef={indexRef} title={copy.stepIndexLabel} closeLabel={copy.closeDialog}>
+        <ol className="space-y-1">
+          {tour.map((item, idx) => (
+            <li key={item.id}>
               <button
-                key={item.id}
                 type="button"
-                aria-current={active ? 'step' : undefined}
-                aria-label={`${idx + 1}. ${item.title[locale]}`}
-                title={`${idx + 1}. ${item.title[locale]}`}
-                onClick={() => dispatch({ type: 'go-to-step', stepId: item.id })}
-                className={[
-                  'inline-flex min-h-11 min-w-10 items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold transition-colors sm:min-h-9 sm:min-w-9',
-                  active
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
-                    : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]',
-                ].join(' ')}
+                aria-current={idx === stepIndex ? 'step' : undefined}
+                onClick={() => navigate({ type: 'go-to-step', stepId: item.id })}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold leading-snug transition-colors ${idx === stepIndex
+                  ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                  : 'hover:bg-[var(--elevated)]'}`}
               >
-                {idx + 1}
+                <span className="shrink-0 font-mono text-xs text-[var(--accent-text)]">{String(idx + 1).padStart(2, '0')} ·</span>
+                {item.title[locale]}
               </button>
-            );
-          })}
-        </nav>
-      </div>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className={`${controlClass} mt-3 gap-2 px-3 text-xs font-semibold`} onClick={() => navigate({ type: 'restart' })}>
+          <RotateCcw size={15} aria-hidden /> {copy.restart}
+        </button>
+      </WorkflowSheet>
     </div>
   );
 
@@ -659,44 +710,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
         {announcement}
       </div>
 
-      {/* Quick entry bar above simulator */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-workflow-start-btn
-            onClick={(event) => {
-              lastTriggerRef.current = event.currentTarget;
-              dispatch({ type: 'back-to-step' });
-              window.setTimeout(() => {
-                rootRef.current
-                  ?.querySelector<HTMLElement>(
-                    'dialog[data-workflow-inspector-dialog] button, aside h3, [data-workflow-node]',
-                  )
-                  ?.focus();
-              }, 0);
-            }}
-            className="btn-accent inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
-          >
-            {copy.startWalkthrough}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              dispatch({ type: 'pause' });
-              userPickedViewRef.current = true;
-              dispatch({ type: 'set-view', view: 'map' });
-              window.setTimeout(() => {
-                rootRef.current?.querySelector<HTMLElement>('[data-workflow-node]')?.focus();
-              }, 0);
-            }}
-            className="btn-secondary inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
-          >
-            {copy.exploreMap}
-          </button>
-        </div>
-        <p className="font-mono text-xs text-[var(--fg-muted)]">{copy.notice}</p>
-      </div>
+      <p className="mb-2 px-1 text-xs leading-snug text-[var(--fg-muted)]">{copy.notice}</p>
 
       {expanded ? (
         <dialog
@@ -711,7 +725,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
         simulatorContent
       )}
 
-      <p className="mt-3 text-xs text-[var(--fg-muted)]">{copy.keyboardHelp}</p>
+      {!touch && <p className="mt-3 text-xs text-[var(--fg-muted)]">{copy.keyboardHelp}</p>}
     </div>
   );
 }

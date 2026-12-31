@@ -45,6 +45,8 @@ export interface WorkflowUiCopy {
   fitView: string;
   resetZoom: string;
   legendLabel: string;
+  touchHint: string;
+  closeDialog: string;
   panHint: string;
   closingQuestion: string;
   exploreAnother: string;

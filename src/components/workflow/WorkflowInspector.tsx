@@ -141,10 +141,12 @@ export function WorkflowInspector({
         dialog.removeEventListener('cancel', onCancel);
         dialog.removeEventListener('keydown', onKeyDown);
         if (dialog.open) dialog.close();
-        delete document.documentElement.dataset.workflowModalOpen;
+        if (!document.querySelector('[data-workflow-expanded-dialog][open]')) {
+          delete document.documentElement.dataset.workflowModalOpen;
+        }
         document.body.style.overflow = prevOverflow;
         if (focusReturnTarget && focusReturnTarget.isConnected) {
-          focusReturnTarget.focus();
+          focusReturnTarget.focus({ preventScroll: true });
         }
       };
     } else if (dialog.open) {
@@ -182,7 +184,7 @@ export function WorkflowInspector({
             <button
               type="button"
               onClick={onBackToStep}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-tint)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-tint)]"
             >
               <ArrowLeft size={14} aria-hidden={true} />
               {copy.backToStep}
@@ -198,14 +200,14 @@ export function WorkflowInspector({
           type="button"
           onClick={onClose}
           aria-label={modal ? copy.closeInspector : copy.hideInspector}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--elevated)] hover:text-[var(--fg)]"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--elevated)] hover:text-[var(--fg)]"
         >
           <X size={18} aria-hidden={true} />
         </button>
       </div>
 
       {/* Scrollable body */}
-      <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-16 sm:px-5">
+      <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-16 sm:px-5">
         {selectedNode ? (
           (() => {
             const zone = data.zoneById.get(selectedNode.zoneId)!;
@@ -341,7 +343,7 @@ export function WorkflowInspector({
                             key={relStep.id}
                             type="button"
                             onClick={() => onGoToStep(relStep.id)}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
                           >
                             <span className="font-mono text-[var(--accent-text)]">{relIdx + 1}.</span>
                             {relStep.title[locale]}
@@ -451,7 +453,7 @@ export function WorkflowInspector({
                             key={relStep.id}
                             type="button"
                             onClick={() => onGoToStep(relStep.id)}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
                           >
                             <span className="font-mono text-[var(--accent-text)]">{relIdx + 1}.</span>
                             {relStep.title[locale]}
@@ -506,7 +508,7 @@ export function WorkflowInspector({
                       key={node.id}
                       type="button"
                       onClick={() => onSelect({ kind: 'node', id: node.id })}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--elevated)] hover:text-[var(--accent-text)]"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--elevated)] hover:text-[var(--accent-text)]"
                     >
                       <NodeIcon size={14} aria-hidden={true} className="text-[var(--accent-text)]" />
                       {node.title[locale]}
@@ -566,7 +568,7 @@ export function WorkflowInspector({
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <div className="flex h-[min(86dvh,680px)] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-floating)] sm:rounded-2xl">
+        <div className="flex h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none border-0 border-[var(--border-strong)] bg-[var(--surface)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-floating)] sm:h-[min(86dvh,680px)] sm:w-full sm:max-w-xl sm:rounded-2xl sm:border sm:py-0">
           {content}
         </div>
       </dialog>

@@ -1,4 +1,4 @@
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
   .assistant-panel:not([hidden]), .assistant-greeting {
     animation: assistant-open .18s cubic-bezier(.22, 1, .36, 1);
   }

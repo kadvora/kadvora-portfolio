@@ -443,8 +443,8 @@ export default function AssistantPanel({
   );
 
   return (
-    <div className="flex h-[min(600px,calc(100dvh-7rem))] flex-col overflow-y-auto">
-      <header className="flex items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2">
+    <div className="flex h-full flex-col overflow-y-auto overscroll-contain sm:h-[min(600px,calc(100dvh-7rem))]">
+      <header className="flex max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:shrink-0 max-sm:bg-[var(--surface)] items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2">
         <h2 className="pl-1 text-base font-bold leading-tight">
           {management ? copy.manage : status?.live ? copy.aiHeading : copy.heading}
         </h2>
