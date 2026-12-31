@@ -38,6 +38,8 @@ export interface WorkflowUiCopy {
   play: string;
   pause: string;
   next: string;
+  speedLabel: string;
+  playingStatus: string;
   zoomIn: string;
   zoomOut: string;
   fitView: string;

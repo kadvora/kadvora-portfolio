@@ -35,7 +35,12 @@ interface Props {
 
 const data = getWorkflowData();
 const STORAGE_KEY = 'kadvora-workflow-state';
-const STEP_INTERVAL_MS = 8000;
+const SPEED_OPTIONS = [
+  { id: 'slow', label: '0.5×', ms: 8000 },
+  { id: 'normal', label: '1×', ms: 4500 },
+  { id: 'fast', label: '1.5×', ms: 2800 },
+] as const;
+type SpeedId = (typeof SPEED_OPTIONS)[number]['id'];
 const NARROW_THRESHOLD_PX = 980;
 const COMPACT_SELECTOR_PX = 760;
 
@@ -62,6 +67,7 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
   );
   const [containerWidth, setContainerWidth] = useState(1280);
   const [expanded, setExpanded] = useState(false);
+  const [speed, setSpeed] = useState<SpeedId>('normal');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [cameraCommand, setCameraCommand] = useState<{
     seq: number;
@@ -151,6 +157,8 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
     }
   }, [state]);
 
+  const stepIntervalMs = SPEED_OPTIONS.find((s) => s.id === speed)?.ms ?? 4500;
+
   // Single cancelable autoplay timer; stops on hidden tab or unmount
   useEffect(() => {
     if (!state.playing) return;
@@ -160,12 +168,12 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
     document.addEventListener('visibilitychange', onVisibility);
     const id = window.setTimeout(() => {
       dispatch({ type: 'tick' });
-    }, STEP_INTERVAL_MS);
+    }, stepIntervalMs);
     return () => {
       window.clearTimeout(id);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [state.playing, state.scenarioId, state.stepId]);
+  }, [state.playing, state.scenarioId, state.stepId, stepIntervalMs]);
 
   // Manage native modal dialog for fullscreen expanded view (true inert background + focus trap)
   useEffect(() => {
@@ -419,7 +427,9 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
             copy={copy}
             scenario={scenario}
             layout={layout}
+            tour={tour}
             step={step}
+            stepIndex={stepIndex}
             selection={state.selection}
             playing={state.playing}
             reducedMotion={reducedMotion}
@@ -503,8 +513,27 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
         </div>
       )}
 
-      {/* Playback controls bar */}
-      <div className="flex flex-col gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 xl:pr-20">
+      {/* Playback controls bar with live animated step progress bar */}
+      <div className="relative flex flex-col gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 xl:pr-20">
+        {/* Continuous step progress bar visible immediately when playing */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] overflow-hidden bg-[var(--border)]/45"
+        >
+          {state.playing ? (
+            <div
+              key={`${state.scenarioId}-${state.stepId}-${speed}`}
+              className="workflow-progress-bar h-full w-full bg-[var(--accent)]"
+              style={{ '--workflow-step-ms': `${stepIntervalMs}ms` } as React.CSSProperties}
+            />
+          ) : (
+            <div
+              className="h-full bg-[var(--accent)]/60 transition-all duration-300"
+              style={{ width: `${((stepIndex + 1) / tour.length) * 100}%` }}
+            />
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -556,6 +585,31 @@ export function WorkflowSimulator({ locale, copy, initialScenarioId, initialStep
           >
             <ChevronRight size={18} aria-hidden={true} />
           </button>
+          <div
+            role="group"
+            aria-label={copy.speedLabel}
+            className="ml-1 inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] p-0.5"
+          >
+            {SPEED_OPTIONS.map((opt) => {
+              const active = opt.id === speed;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSpeed(opt.id)}
+                  className={[
+                    'inline-flex h-9 items-center justify-center rounded-lg px-2 font-mono text-[11px] font-semibold transition-colors',
+                    active
+                      ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                      : 'text-[var(--fg-muted)] hover:text-[var(--fg)]',
+                  ].join(' ')}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
           <span className="ml-1 font-mono text-xs font-semibold text-[var(--accent-text)]">
             {stepLabel}
           </span>

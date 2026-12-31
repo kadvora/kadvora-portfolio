@@ -126,6 +126,8 @@
     "play": "Play",
     "pause": "Pause",
     "next": "Next",
+    "speedLabel": "Playback speed",
+    "playingStatus": "Playing",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fitView": "Fit view",

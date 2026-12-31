@@ -126,6 +126,8 @@
     "play": "Reproducir",
     "pause": "Pausar",
     "next": "Siguiente",
+    "speedLabel": "Velocidad de reproducción",
+    "playingStatus": "En curso",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
     "fitView": "Ajustar vista",
