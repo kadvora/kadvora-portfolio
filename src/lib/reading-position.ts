@@ -30,6 +30,7 @@ function capturePosition() {
       (button) => button.getAttribute('aria-controls'),
     ),
     project: document.querySelector<HTMLElement>('[data-current]')?.dataset.name,
+    workflowState: document.querySelector<HTMLElement>('[data-workflow-simulator]')?.dataset.workflowState,
     flipped: document.querySelector('[data-portrait]')?.classList.contains('flipped'),
     keyboard: document.activeElement?.matches(languageLinks + ':focus-visible'),
   };
@@ -67,6 +68,13 @@ export function setupLanguageSwitch() {
         { signal: page.signal },
       );
     });
+    if (position?.workflowState) {
+      try {
+        window.sessionStorage.setItem('kadvora-workflow-state', position.workflowState);
+      } catch {
+        // Ignore restricted storage
+      }
+    }
     if (position) {
       document.querySelectorAll<HTMLDetailsElement>('main details').forEach((item, index) => {
         item.open = position.details[index];
@@ -139,6 +147,13 @@ export function setupLanguageSwitch() {
     } else {
       history.replaceState({ ...history.state, readingPosition: current }, '');
       if (translating) saved = current;
+    }
+    if (saved?.workflowState) {
+      try {
+        window.sessionStorage.setItem('kadvora-workflow-state', saved.workflowState);
+      } catch {
+        // Ignore restricted storage
+      }
     }
     if (!saved && event.navigationType !== 'traverse') destination = event.to.hash.slice(1);
     if (saved || event.navigationType === 'traverse' || destination) {

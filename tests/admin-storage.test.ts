@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { FirestoreKV, LocalKV } from '@/lib/admin/kv';
+import { FirestoreKV, LocalKV, getKV } from '@/lib/admin/kv';
 import {
   getSettings,
   saveSettings,
   defaultSettings,
   settingsSchema,
+  unavailableSettings,
   history,
 } from '@/lib/admin/settings';
 import { settingsScope } from '@/lib/admin/scope';
@@ -97,6 +98,51 @@ it('guards updates with versions and restores a previous revision without rewrit
   expect(restored).toEqual({ ...initial, version: 2 });
   expect((await history()).map((r) => r.version)).toEqual([2, 1, 0]);
 });
+it('normalizes and restores old revisions without weakening writes or rewriting history', async () => {
+  const kv = getKV();
+  const original = await kv.get('settings');
+  const defaults = defaultSettings();
+  expect(defaults.workflow).toBe(true);
+  expect(unavailableSettings().workflow).toBe(false);
+  const retired = 'kadvora-project-manager';
+  const order = [retired, ...defaults.order.toReversed()];
+  const legacy = { ...defaults, workflow: undefined, order };
+  const old = [
+    { settings: { ...legacy, version: 5, hidden: order } },
+    { settings: { ...legacy, version: 4, hidden: [retired, 'locksonar'] } },
+  ];
+  try {
+    await kv.set('settings', old);
+    const empty = await getSettings();
+    expect(empty).toMatchObject({
+      version: 5,
+      workflow: false,
+      order: order.slice(1),
+      hidden: order.slice(1),
+    });
+    await expect(saveSettings('test', { ...empty, workflow: undefined })).rejects.toThrow();
+    expect(await saveSettings('test', empty)).toEqual(empty);
+    expect(await saveSettings('test', undefined, 5, 5)).toEqual(empty);
+    expect(await kv.get('settings')).toStrictEqual(JSON.parse(JSON.stringify(old)));
+    const visible = await saveSettings('test', undefined, 4, 5);
+    expect(visible).toMatchObject({
+      version: 6,
+      workflow: true,
+      order: order.slice(1),
+      hidden: ['locksonar'],
+    });
+    expect(await saveSettings('test', undefined, 5, 6)).toEqual({ ...empty, version: 7 });
+    expect((await history()).map(({ version }) => version)).toEqual([7, 6, 5, 4]);
+    const enabled = await saveSettings('test', { ...empty, version: 7, workflow: true });
+    expect(await getSettings()).toEqual({ ...empty, version: 8, workflow: true });
+    expect((await history())[0].detail).toBe('workflow');
+    expect(enabled.hidden).toEqual(enabled.order);
+  } finally {
+    if (original === undefined) await kv.delete('settings');
+    else await kv.set('settings', original);
+  }
+});
+
 it('rejects unknown hosts, invalid contacts and incoherent limits', () => {
   for (const change of [
     { email: 'me@example.com\nCc:user' },
@@ -107,6 +153,9 @@ it('rejects unknown hosts, invalid contacts and incoherent limits', () => {
     { perDay: 1 },
     { hidden: ['fake'] },
     { chat: 1 },
+    { workflow: undefined },
+    { workflow: null },
+    { workflow: 'true' },
   ]) {
     expect(settingsSchema.safeParse({ ...defaultSettings(), ...change }).success).toBe(false);
   }
@@ -118,6 +167,7 @@ it('isolates rendering, profile, knowledge and classification in concurrent scop
     hidden: settings.order,
     jobs: false,
     freelance: false,
+    workflow: false,
     email: 'owner@example.org',
   };
   await Promise.all(
@@ -129,7 +179,7 @@ it('isolates rendering, profile, knowledge and classification in concurrent scop
         expect(getProjects().length === 0).toBe(hidden);
         for (const locale of ['es', 'en'] as const) {
           const knowledge = compileKnowledgeBase(locale).text;
-          expect(/LockSonar|Kadvora Project Manager/i.test(knowledge)).toBe(!hidden);
+          expect(/LockSonar|Kadvora Portfolio/i.test(knowledge)).toBe(!hidden);
           for (const content of [
             'Who is Alberto?',
             'development process',
@@ -138,7 +188,8 @@ it('isolates rendering, profile, knowledge and classification in concurrent scop
             'projects',
             'rates',
             'LockSonar',
-            'Kadvora Project Manager',
+            'Kadvora Portfolio',
+            'Kadvora Forge',
           ]) {
             const response = await answer(
               { locale, messages: [{ role: 'user', content }] },
@@ -146,7 +197,7 @@ it('isolates rendering, profile, knowledge and classification in concurrent scop
             );
             if (hidden)
               expect(JSON.stringify(response)).not.toMatch(
-                /locksonar|kadvora.project.manager|abrunetl@kadvora|\/projects\//i,
+                /locksonar|kadvora.portfolio|forge|\/workflow\/|abrunetl@kadvora|\/projects\//i,
               );
           }
         }

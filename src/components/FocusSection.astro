@@ -2,7 +2,7 @@
 import { ArrowRight, ChevronDown, Plus } from 'lucide-react';
 import { getDictionary } from '@/i18n';
 import { careerDate } from '@/lib/content/career';
-import { getProfile, getProjects } from '@/lib/content/loader';
+import { getProfile, getProjects, isWorkflowVisible } from '@/lib/content/loader';
 import type { ActiveLocale } from '@/lib/schemas/content';
 import nttDataLogo from '@/assets/generated/ntt-data.svg?url';
 import hiberusLogo from '@/assets/generated/hiberus.svg?url';
@@ -15,6 +15,7 @@ const { locale } = Astro.props;
 const copy = getDictionary(locale).focus;
 const profile = getProfile();
 const projects = getProjects();
+const workflowVisible = isWorkflowVisible();
 const logoAssets: Record<string, { src: string; width: number; height: number }> = {
   '/images/experience/ntt-data.svg': { src: nttDataLogo, width: 160, height: 33 },
   '/images/experience/hiberus.svg': { src: hiberusLogo, width: 1694, height: 411 },
@@ -74,10 +75,17 @@ const logoAssets: Record<string, { src: string; width: number; height: number }>
                 {(!pillar.project || project) && <details data-reading-anchor>
                   <summary>{pillar.example.title[locale]}<Plus size={17} aria-hidden="true" /></summary>
                   <p>{pillar.example.detail[locale]}</p>
-                  {project && (
+                  {project ? (
                     <a class="text-link" href={`/${locale}/projects/${project.slug}/`}>
                       {project.title} <ArrowRight size={16} aria-hidden="true" />
                     </a>
+                  ) : (
+                    pillar.id === 'automation' &&
+                    workflowVisible && (
+                      <a class="text-link" href={`/${locale}/workflow/`}>
+                        {copy.workflowLink} <ArrowRight size={16} aria-hidden="true" />
+                      </a>
+                    )
                   )}
                 </details>}
                 {pillar.id === 'automation' && (

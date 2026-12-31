@@ -7,10 +7,6 @@ control,/en/projects/,0,desktop,1,100,100,100,100,324,0,0,451511
 control,/en/projects/,0,mobile,1,100,100,100,100,1203,0,0,437878
 control,/en/projects/,1,desktop,1,100,100,100,100,323,0,0,452011
 control,/en/projects/,1,mobile,1,100,100,100,100,1202,0,0,438378
-control,/en/projects/kadvora-project-manager/,0,desktop,1,100,100,100,100,504,0,0,552382
-control,/en/projects/kadvora-project-manager/,0,mobile,1,99,100,100,100,1953,0,0,538541
-control,/en/projects/kadvora-project-manager/,1,desktop,1,100,100,100,100,505,0,0,553502
-control,/en/projects/kadvora-project-manager/,1,mobile,1,99,100,100,100,1953,0,0,539661
 control,/en/projects/locksonar/,0,desktop,1,100,100,100,100,464,0,0,551458
 control,/en/projects/locksonar/,0,mobile,1,100,100,100,100,1352,0,0,533064
 control,/en/projects/locksonar/,1,desktop,1,100,100,100,100,463,0,0,552564
@@ -23,10 +19,6 @@ control,/es/projects/,0,desktop,1,100,100,100,100,323,0,0,452044
 control,/es/projects/,0,mobile,1,100,100,100,100,1203,0,0,438411
 control,/es/projects/,1,desktop,1,100,100,100,100,323,0,0,452544
 control,/es/projects/,1,mobile,1,100,100,100,100,1203,0,0,438911
-control,/es/projects/kadvora-project-manager/,0,desktop,1,100,100,100,100,604,0,0,553048
-control,/es/projects/kadvora-project-manager/,0,mobile,1,99,100,100,100,1954,0,0,539207
-control,/es/projects/kadvora-project-manager/,1,desktop,1,100,100,100,100,504,0,0,554181
-control,/es/projects/kadvora-project-manager/,1,mobile,1,99,100,100,100,1953,0,0,540340
 control,/es/projects/locksonar/,0,desktop,1,100,100,100,100,588,0,0,552148
 control,/es/projects/locksonar/,0,mobile,1,100,100,100,100,1352,0,0,533754
 control,/es/projects/locksonar/,1,desktop,1,100,100,100,100,464,0,0,553267

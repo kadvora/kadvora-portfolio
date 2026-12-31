@@ -1,6 +1,6 @@
 ---
 import { getDictionary, switchLocalePath } from '@/i18n';
-import { getProjects } from '@/lib/content/loader';
+import { getProjects, isWorkflowVisible } from '@/lib/content/loader';
 import type { ActiveLocale } from '@/lib/schemas/content';
 import logoHorizontalDark from '@/assets/generated/kadvora-logo-horizontal-dark.svg?url';
 import logoHorizontalLight from '@/assets/generated/kadvora-logo-horizontal-light.svg?url';
@@ -18,7 +18,17 @@ const dict = getDictionary(locale);
 const esHref = switchLocalePath(pathname, 'es');
 const enHref = switchLocalePath(pathname, 'en');
 
+const isWorkflowPage = /^\/(?:es|en)\/workflow\/?$/.test(pathname);
 const navItems = [
+  ...(isWorkflowVisible()
+    ? [
+        {
+          href: isWorkflowPage ? `/${locale}/workflow/` : `/${locale}/#workflow`,
+          label: dict.nav.workflow,
+          current: isWorkflowPage ? ('page' as const) : undefined,
+        },
+      ]
+    : []),
   ...(getProjects().length ? [{ href: `/${locale}/#projects`, label: dict.nav.projects }] : []),
   { href: `/${locale}/#focus`, label: dict.nav.focus },
   { href: `/${locale}/#background`, label: dict.nav.education },
@@ -47,6 +57,7 @@ const navItems = [
           <a
             href={item.href}
             data-section-link
+            aria-current={item.current}
             class="text-sm font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
           >
             {item.label}
@@ -194,6 +205,7 @@ const navItems = [
             href={item.href}
             data-section-link
             data-mobile-nav-link
+            aria-current={item.current}
             class="min-h-[42px] flex items-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface)]"
           >
             {item.label}
@@ -306,7 +318,8 @@ const navItems = [
 
 <style>
   [data-section-link] { position: relative; }
-  [data-section-link][aria-current="location"] { color: var(--accent-text); }
+  [data-section-link][aria-current="location"],
+  [data-section-link][aria-current="page"] { color: var(--accent-text); }
   @media (min-width: 1024px) {
     [data-section-link]::after {
       content: '';
@@ -317,6 +330,7 @@ const navItems = [
       transform: scaleX(0);
       transition: transform 230ms ease;
     }
-    [data-section-link][aria-current="location"]::after { transform: scaleX(1); }
+    [data-section-link][aria-current="location"]::after,
+    [data-section-link][aria-current="page"]::after { transform: scaleX(1); }
   }
 </style>

@@ -32,6 +32,10 @@ if (new Set(catalog.map((project) => project.slug)).size !== catalog.length) {
   throw new Error('Each project must have a unique slug.');
 }
 
+export function isWorkflowVisible(): boolean {
+  return settingsScope.getStore()?.workflow ?? true;
+}
+
 export function getProfile(): Profile {
   const current = settingsScope.getStore();
   if (!current) return baseProfile;
@@ -53,10 +57,10 @@ export function getProfile(): Profile {
   if (!visible.has('locksonar')) {
     context.workflow = profile.pillars.find((p) => p.id === 'automation')!.example.detail;
   }
-  if (!visible.has('kadvora-project-manager')) {
-    context.expertise.aiApps = {
-      es: 'Alberto ha desarrollado asistentes con APIs de IA y ha usado modelos locales para procesar audio.',
-      en: 'Alberto has built assistants with AI APIs and used local models to process audio.',
+  if (!isWorkflowVisible()) {
+    context.expertise.cloud = {
+      es: 'Alberto usa Google Cloud en proyectos propios y consulta métricas de servicio y costes antes de valorar cambios.',
+      en: 'Alberto uses Google Cloud for his own projects and checks service metrics and costs before evaluating changes.',
     };
   }
   for (const pillar of profile.pillars) {

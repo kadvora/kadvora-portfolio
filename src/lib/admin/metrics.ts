@@ -84,6 +84,7 @@ const knownTopics = new Set([
   'contact',
   'rates',
   'workflow',
+  'engineering',
   'unknown',
   'incidents',
   'liveMedia',

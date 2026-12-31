@@ -11,9 +11,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (context.isPrerendered) return next();
   const { request, url, locals } = context;
   const path = url.pathname;
+  const previewHost =
+    process.env.PORTFOLIO_PREVIEW === '1' &&
+    !process.env.K_SERVICE &&
+    /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(process.env.PREVIEW_HOST || '')
+      ? process.env.PREVIEW_HOST!.toLowerCase()
+      : '';
   const local =
     (import.meta.env.DEV || (process.env.PORTFOLIO_PREVIEW === '1' && !process.env.K_SERVICE)) &&
-    ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+    ['127.0.0.1', 'localhost', '[::1]', ...(previewHost ? [previewHost] : [])].includes(
+      url.hostname.toLowerCase(),
+    );
   const admin = /^\/(?:api\/)?admin(?:\/|$)/i.test(path);
   const origin = trustedOrigin(request);
   if (!origin && (!local || admin || request.headers.has('x-forwarded-for'))) return deny();
@@ -62,7 +70,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     !admin &&
     request.method === 'GET' &&
     response.status === 200 &&
-    /^\/(en|es)(?:\/(?:projects|privacy|legal)(?:\/[a-z0-9/-]*)?)?\/?$/.test(path) &&
+    /^\/(en|es)(?:\/(?:workflow|projects|privacy|legal)(?:\/[a-z0-9/-]*)?)?\/?$/.test(path) &&
     ['document', 'empty'].includes(request.headers.get('sec-fetch-dest') || '') &&
     !/(prefetch|prerender)/i.test(
       request.headers.get('sec-purpose') || request.headers.get('purpose') || '',

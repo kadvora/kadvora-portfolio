@@ -1,0 +1,2344 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": {
+      "es": "Flujo de Ingeniería E2E de Kadvora con Kadvora Forge",
+      "en": "Kadvora’s end-to-end engineering workflow with Kadvora Forge"
+    },
+    "subtitle": {
+      "es": "Sigue un cambio desde la primera pregunta hasta la versión que recibe tráfico. En cada paso puedes ver quién decide y qué se comprueba.",
+      "en": "Follow a change from the first question to the version serving traffic. See who decides and what gets checked at each step."
+    },
+    "notice": {
+      "es": "Simulación explicativa con datos públicos. No conecta con sistemas reales.",
+      "en": "An illustrative simulation based on public information. It does not connect to live systems."
+    }
+  },
+  "zones": [
+    {
+      "id": "intent",
+      "order": 1,
+      "colorToken": "--fg",
+      "icon": "Compass",
+      "label": {
+        "es": "Decisiones",
+        "en": "Decisions"
+      },
+      "meta": {
+        "es": "Quién define el cambio",
+        "en": "Who defines the change"
+      }
+    },
+    {
+      "id": "lab",
+      "order": 2,
+      "colorToken": "--accent-text",
+      "icon": "Monitor",
+      "label": {
+        "es": "Laboratorio",
+        "en": "Lab"
+      },
+      "meta": {
+        "es": "Construir y probar",
+        "en": "Build and test"
+      }
+    },
+    {
+      "id": "quality",
+      "order": 3,
+      "colorToken": "--fg-muted",
+      "icon": "GitPullRequest",
+      "label": {
+        "es": "Integración",
+        "en": "Integration"
+      },
+      "meta": {
+        "es": "Qué se acepta",
+        "en": "What gets merged"
+      }
+    },
+    {
+      "id": "control",
+      "order": 4,
+      "colorToken": "--accent",
+      "icon": "ShieldCheck",
+      "label": {
+        "es": "Control",
+        "en": "Control"
+      },
+      "meta": {
+        "es": "Quién puede publicar",
+        "en": "Who can release"
+      }
+    },
+    {
+      "id": "production",
+      "order": 5,
+      "colorToken": "--accent-hover",
+      "icon": "Cloud",
+      "label": {
+        "es": "Producción",
+        "en": "Production"
+      },
+      "meta": {
+        "es": "Qué se ejecuta y cuánto cuesta",
+        "en": "What runs and what it costs"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "owner",
+      "zoneId": "intent",
+      "icon": "UserRound",
+      "kind": "human",
+      "badge": {
+        "es": "Persona",
+        "en": "Human"
+      },
+      "title": {
+        "es": "Responsable",
+        "en": "Owner"
+      },
+      "subtitle": {
+        "es": "Objetivo y límites",
+        "en": "Goal and boundaries"
+      },
+      "summary": {
+        "es": "Defino qué necesita resolver la persona que usará el producto. Me reservo las decisiones que cambian el alcance o afectan a producción.",
+        "en": "I define what the person using the product needs to accomplish. I keep decisions about scope and production under my control."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Punto de partida",
+            "en": "Starting point"
+          },
+          "value": {
+            "es": "Una tarea concreta, quién la realiza y cómo sabré que funciona.",
+            "en": "A specific task, the person doing it and how I will know it works."
+          }
+        },
+        {
+          "label": {
+            "es": "Delegación",
+            "en": "Delegation"
+          },
+          "value": {
+            "es": "Los agentes pueden investigar, programar y probar dentro del alcance acordado.",
+            "en": "Agents can research, code and test within the agreed scope."
+          }
+        },
+        {
+          "label": {
+            "es": "Decisión final",
+            "en": "Final decision"
+          },
+          "value": {
+            "es": "Reviso la evidencia antes de integrar el cambio. La publicación tiene su propia autorización.",
+            "en": "I review the evidence before merging. Releasing the change requires separate authorization."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Delegar la implementación no transfiere permisos para publicar.",
+        "en": "Delegating implementation grants no release permissions."
+      }
+    },
+    {
+      "id": "brief",
+      "zoneId": "intent",
+      "icon": "ClipboardList",
+      "kind": "decision",
+      "badge": {
+        "es": "Producto",
+        "en": "Product"
+      },
+      "title": {
+        "es": "Especificación",
+        "en": "Specification"
+      },
+      "subtitle": {
+        "es": "Dos formas de trabajar",
+        "en": "Two ways to work"
+      },
+      "summary": {
+        "es": "Para un rediseño, una entrevista breve aclara las decisiones abiertas. Para un fallo reproducible, acoto la causa y preparo una prueba de regresión.",
+        "en": "For a redesign, a short interview resolves open decisions. For a reproducible defect, I narrow down the cause and prepare a regression test."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Exploración",
+            "en": "Exploration"
+          },
+          "value": {
+            "es": "Con spec-grill comparo alternativas y acuerdo la experiencia y los criterios de aceptación.",
+            "en": "With spec-grill I compare options and agree on the experience and acceptance criteria."
+          }
+        },
+        {
+          "label": {
+            "es": "Corrección puntual",
+            "en": "Targeted fix"
+          },
+          "value": {
+            "es": "Detallo el resultado, las restricciones, la forma de verificarlo y el presupuesto de trabajo.",
+            "en": "I record the outcome, constraints, verification method and work budget."
+          }
+        },
+        {
+          "label": {
+            "es": "Evidencia",
+            "en": "Evidence"
+          },
+          "value": {
+            "es": "Cada criterio debe poder comprobarse con una prueba o un recorrido concreto.",
+            "en": "Each criterion must be testable with a specific check or walkthrough."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Una decisión pendiente con impacto en datos o permisos vuelve al responsable.",
+        "en": "An open decision affecting data or permissions goes back to the owner."
+      }
+    },
+    {
+      "id": "blueprint",
+      "zoneId": "intent",
+      "icon": "Files",
+      "kind": "document",
+      "badge": {
+        "es": "Diseño",
+        "en": "Design"
+      },
+      "title": {
+        "es": "Reglas del proyecto",
+        "en": "Project rules"
+      },
+      "subtitle": {
+        "es": "Producto, diseño y contrato",
+        "en": "Product, design and contract"
+      },
+      "summary": {
+        "es": "PRODUCT.md recoge la tarea y sus límites. DESIGN.md define la interacción. Para una aplicación desplegable, un manifiesto describe lo que necesita para ejecutarse.",
+        "en": "PRODUCT.md records the task and its scope. DESIGN.md defines the interaction. For a releasable app, a manifest describes what it needs to run."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Inicio",
+            "en": "Starting point"
+          },
+          "value": {
+            "es": "Las plantillas aportan reglas de trabajo, comprobaciones y un punto de partida reproducible.",
+            "en": "Templates supply working rules, checks and a reproducible starting point."
+          }
+        },
+        {
+          "label": {
+            "es": "Contrato",
+            "en": "Contract"
+          },
+          "value": {
+            "es": "kadvora.yaml declara el tipo de carga, la compilación y los requisitos de ejecución.",
+            "en": "kadvora.yaml declares workload type, build method and runtime requirements."
+          }
+        },
+        {
+          "label": {
+            "es": "Identidad visual",
+            "en": "Visual identity"
+          },
+          "value": {
+            "es": "La Forja se aplica solo al pedir la identidad completa o el sello de marca.",
+            "en": "La Forja is used only when the full identity or the brand badge is requested."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "La aplicación puede solicitar recursos. La exposición pública y los permisos se autorizan por separado.",
+        "en": "The app can request resources. Public exposure and permissions are authorized separately."
+      }
+    },
+    {
+      "id": "access",
+      "zoneId": "lab",
+      "icon": "ShieldCheck",
+      "kind": "boundary",
+      "badge": {
+        "es": "Privado",
+        "en": "Private"
+      },
+      "title": {
+        "es": "Acceso de desarrollo",
+        "en": "Development access"
+      },
+      "subtitle": {
+        "es": "WireGuard y DNS dividido",
+        "en": "WireGuard and split DNS"
+      },
+      "summary": {
+        "es": "Para revisar un cambio desde fuera, el dispositivo autorizado usa un túnel cifrado. El DNS privado resuelve el nombre de la vista previa dentro de ese entorno.",
+        "en": "To review a change remotely, an authorized device uses an encrypted tunnel. Private DNS resolves the preview name within that environment."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Entrada",
+            "en": "Entry"
+          },
+          "value": {
+            "es": "El acceso remoto se limita a los recursos autorizados. La red local también aplica reglas de origen.",
+            "en": "Remote access is limited to authorized resources. Local access is also subject to source rules."
+          }
+        },
+        {
+          "label": {
+            "es": "Certificado",
+            "en": "Certificate"
+          },
+          "value": {
+            "es": "La validación DNS-01 permite emitir un certificado sin hacer pública la aplicación.",
+            "en": "DNS-01 validation allows certificate issuance without exposing the app publicly."
+          }
+        },
+        {
+          "label": {
+            "es": "Navegador",
+            "en": "Browser"
+          },
+          "value": {
+            "es": "Las vistas previas usan un dominio registrable distinto del de producción, con HSTS precargado.",
+            "en": "Previews use a separate registrable domain with preloaded HSTS, distinct from production."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "El certificado protege la conexión. El túnel y las reglas de red controlan quién puede llegar al servicio.",
+        "en": "The certificate protects the connection. The tunnel and network rules control who can reach the service."
+      }
+    },
+    {
+      "id": "workspace",
+      "zoneId": "lab",
+      "icon": "Terminal",
+      "kind": "agent",
+      "badge": {
+        "es": "Agente",
+        "en": "Agent"
+      },
+      "title": {
+        "es": "Desarrollo aislado",
+        "en": "Isolated development"
+      },
+      "subtitle": {
+        "es": "Linux sobre Proxmox VE",
+        "en": "Linux on Proxmox VE"
+      },
+      "summary": {
+        "es": "Trabajo con agentes en una máquina virtual de desarrollo. Las herramientas de administración y las credenciales de infraestructura quedan fuera de ese entorno.",
+        "en": "I work with agents in a development virtual machine. Administration tools and infrastructure credentials stay outside that environment."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Administración",
+            "en": "Administration"
+          },
+          "value": {
+            "es": "El hipervisor gestiona el invitado mediante QEMU Guest Agent, sin SSH entrante.",
+            "en": "The hypervisor manages the guest through QEMU Guest Agent, with no inbound SSH."
+          }
+        },
+        {
+          "label": {
+            "es": "Herramientas",
+            "en": "Tools"
+          },
+          "value": {
+            "es": "El perfil reúne nueve guías propias y cuatro externas fijadas a commits concretos.",
+            "en": "The profile combines nine in-house skills with four external skills pinned to specific commits."
+          }
+        },
+        {
+          "label": {
+            "es": "Dependencias",
+            "en": "Dependencies"
+          },
+          "value": {
+            "es": "Entornos por proyecto, versiones fijadas y Docker sin privilegios de administrador.",
+            "en": "Per-project environments, pinned versions and rootless Docker."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "La identidad temporal de desarrollo solo alcanza repositorios autorizados y no puede modificar los flujos de publicación.",
+        "en": "The temporary development identity is scoped to approved repositories and cannot change release workflows."
+      }
+    },
+    {
+      "id": "preview",
+      "zoneId": "lab",
+      "icon": "MonitorSmartphone",
+      "kind": "test",
+      "badge": {
+        "es": "Pruebas",
+        "en": "Testing"
+      },
+      "title": {
+        "es": "Vista previa privada",
+        "en": "Private preview"
+      },
+      "subtitle": {
+        "es": "Caddy y Playwright",
+        "en": "Caddy and Playwright"
+      },
+      "summary": {
+        "es": "La aplicación escucha en la interfaz local de la máquina virtual. Caddy sirve la vista previa por HTTPS. Compruebo la interfaz en escritorio y móvil antes de darla por válida.",
+        "en": "The app listens on the virtual machine’s loopback interface. Caddy serves the preview over HTTPS. I check the interface on desktop and mobile before accepting it."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Ruta",
+            "en": "Routing"
+          },
+          "value": {
+            "es": "kdv-preview comprueba el proceso, el certificado, el nombre de servidor y las redirecciones.",
+            "en": "kdv-preview checks the process, certificate, server name and redirects."
+          }
+        },
+        {
+          "label": {
+            "es": "Navegador",
+            "en": "Browser"
+          },
+          "value": {
+            "es": "Playwright recorre las tareas con teclado y tacto, revisa desbordamientos y detecta errores de consola y de red.",
+            "en": "Playwright exercises keyboard and touch flows, checks for overflow and catches console and network errors."
+          }
+        },
+        {
+          "label": {
+            "es": "Sesión",
+            "en": "Session"
+          },
+          "value": {
+            "es": "Cada aplicación valida su host exacto y limita sus cookies a ese host.",
+            "en": "Each app validates its exact host and scopes its cookies to that host."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Una vista previa privada permite revisar el cambio sin publicar una versión de producción.",
+        "en": "A private preview lets me review the change without releasing a production version."
+      }
+    },
+    {
+      "id": "pr",
+      "zoneId": "quality",
+      "icon": "GitPullRequest",
+      "kind": "check",
+      "badge": {
+        "es": "CI",
+        "en": "CI"
+      },
+      "title": {
+        "es": "Rama y PR",
+        "en": "Branch and PR"
+      },
+      "subtitle": {
+        "es": "Pruebas reproducibles",
+        "en": "Reproducible checks"
+      },
+      "summary": {
+        "es": "La rama corta concentra el cambio. La solicitud de integración permite comprobar el diff, los resultados y el manifiesto de la aplicación antes de aceptar el código.",
+        "en": "A short-lived branch contains the change. The pull request brings together the diff, test results and app manifest for review before the code is accepted."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Secretos",
+            "en": "Secrets"
+          },
+          "value": {
+            "es": "El control local bloquea el commit si el escáner no está disponible. En CI se verifica el SHA-256 del binario de Gitleaks.",
+            "en": "The local hook blocks commits if the scanner is unavailable. CI verifies the SHA-256 checksum of the Gitleaks binary."
+          }
+        },
+        {
+          "label": {
+            "es": "Manifiesto",
+            "en": "Manifest"
+          },
+          "value": {
+            "es": "La validación rechaza claves duplicadas y campos fuera del esquema. La política de producción se comprueba después.",
+            "en": "Validation rejects duplicate keys and fields outside the schema. Production policy is checked later."
+          }
+        },
+        {
+          "label": {
+            "es": "Pruebas",
+            "en": "Tests"
+          },
+          "value": {
+            "es": "La automatización ejecuta las comprobaciones del proyecto y conserva su resultado en la PR.",
+            "en": "Automation runs project checks and attaches the results to the pull request."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "La validación de una PR no necesita una identidad con permisos de publicación.",
+        "en": "Pull request validation needs no identity with release permissions."
+      }
+    },
+    {
+      "id": "review",
+      "zoneId": "quality",
+      "icon": "ScanSearch",
+      "kind": "review",
+      "badge": {
+        "es": "Segunda lectura",
+        "en": "Second review"
+      },
+      "title": {
+        "es": "Revisión independiente",
+        "en": "Independent review"
+      },
+      "subtitle": {
+        "es": "Otra sesión, mismo cambio",
+        "en": "Fresh session, same change"
+      },
+      "summary": {
+        "es": "Un segundo modelo revisa el cambio sin el historial de conversación del autor. Recibe el objetivo, el diff y las pruebas para buscar regresiones que afecten a personas o datos.",
+        "en": "A second model reviews the change without the author’s chat history. It receives the goal, diff and tests to look for regressions affecting people or data."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Paquete",
+            "en": "Review material"
+          },
+          "value": {
+            "es": "kdv-review-pack reúne la base común, la revisión actual, el diff completo y los archivos de texto nuevos aptos para revisión.",
+            "en": "kdv-review-pack collects the common base, current revision, full diff and eligible new text files."
+          }
+        },
+        {
+          "label": {
+            "es": "Criterio",
+            "en": "Decision rule"
+          },
+          "value": {
+            "es": "Un bloqueo requiere una condición reproducible y un impacto real en seguridad, funcionalidad, datos, contratos o requisitos.",
+            "en": "A blocker needs a reproducible condition and a real impact on security, behavior, data, contracts or requirements."
+          }
+        },
+        {
+          "label": {
+            "es": "Salida",
+            "en": "Outcome"
+          },
+          "value": {
+            "es": "Cada hallazgo confirmado incluye evidencia, una corrección concreta y una prueba de regresión.",
+            "en": "Each confirmed finding includes evidence, a specific fix and a regression test."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "La revisión se realiza en modo de lectura. El responsable decide qué cambios integrar.",
+        "en": "The review is read-only. The owner decides which changes to merge."
+      }
+    },
+    {
+      "id": "main",
+      "zoneId": "quality",
+      "icon": "GitMerge",
+      "kind": "decision",
+      "badge": {
+        "es": "Aprobación",
+        "en": "Approval"
+      },
+      "title": {
+        "es": "Rama protegida",
+        "en": "Protected branch"
+      },
+      "subtitle": {
+        "es": "Integración por squash",
+        "en": "Squash merge"
+      },
+      "summary": {
+        "es": "Tras revisar las pruebas, el responsable integra la PR en un solo commit. Su identificador completo permite comprobar qué código se propone publicar.",
+        "en": "After reviewing the evidence, the owner merges the pull request as one commit. Its full identifier makes the proposed source version verifiable."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Condiciones",
+            "en": "Conditions"
+          },
+          "value": {
+            "es": "La rama protegida exige una PR y las comprobaciones obligatorias del repositorio.",
+            "en": "The protected branch requires a pull request and the repository’s mandatory checks."
+          }
+        },
+        {
+          "label": {
+            "es": "Procedencia",
+            "en": "Provenance"
+          },
+          "value": {
+            "es": "El commit de integración puede diferir del último commit de la rama de trabajo.",
+            "en": "The merge commit can differ from the last commit on the working branch."
+          }
+        },
+        {
+          "label": {
+            "es": "Trazabilidad",
+            "en": "Traceability"
+          },
+          "value": {
+            "es": "La revisión activa puede compararse con el commit seleccionado cuando la evidencia está disponible.",
+            "en": "The active revision can be compared with the selected commit when evidence is available."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Integrar en main deja una versión revisada. Publicarla requiere otra decisión.",
+        "en": "Merging to main produces a reviewed version. Releasing it requires a separate decision."
+      }
+    },
+    {
+      "id": "forge",
+      "zoneId": "control",
+      "icon": "Gauge",
+      "kind": "observer",
+      "badge": {
+        "es": "Solo lectura",
+        "en": "Read-only"
+      },
+      "title": {
+        "es": "Kadvora Forge",
+        "en": "Kadvora Forge"
+      },
+      "subtitle": {
+        "es": "Inventario y costes",
+        "en": "Inventory and costs"
+      },
+      "summary": {
+        "es": "En un panel privado comparo el código elegido con las revisiones en servicio. Puedo consultar la actividad y el coste aunque el laboratorio esté apagado.",
+        "en": "In a private dashboard I compare the selected code with serving revisions. I can check activity and costs even when the lab is off."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Entrada protegida",
+            "en": "Protected entry"
+          },
+          "value": {
+            "es": "Cloudflare Access y el certificado de cliente protegen el acceso. Un Worker invoca el servicio privado con identidad federada.",
+            "en": "Cloudflare Access and a client certificate protect entry. A Worker calls the private service with a federated identity."
+          }
+        },
+        {
+          "label": {
+            "es": "Interfaz",
+            "en": "Interface"
+          },
+          "value": {
+            "es": "FastAPI sirve la API y una aplicación React con TypeScript y Tailwind CSS.",
+            "en": "FastAPI serves the API and a React app built with TypeScript and Tailwind CSS."
+          }
+        },
+        {
+          "label": {
+            "es": "Alcance",
+            "en": "Scope"
+          },
+          "value": {
+            "es": "El inventario indica el origen y la vigencia de cada lectura. Una consulta incompleta conserva su advertencia.",
+            "en": "Inventory data carries its source and freshness. Incomplete results retain a warning."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Forge puede registrar propuestas en su propio almacén. Carece de permisos para desplegar o escribir en repositorios de infraestructura.",
+        "en": "Forge can record proposals in its own store. It cannot release software or write to infrastructure repositories."
+      }
+    },
+    {
+      "id": "proposal",
+      "zoneId": "control",
+      "icon": "FileClock",
+      "kind": "document",
+      "badge": {
+        "es": "24 h",
+        "en": "24 hours"
+      },
+      "title": {
+        "es": "Propuesta inmutable",
+        "en": "Immutable proposal"
+      },
+      "subtitle": {
+        "es": "Prechequeo y confirmación",
+        "en": "Preflight and confirmation"
+      },
+      "summary": {
+        "es": "Forge vuelve a comprobar el origen, el destino, la política propuesta y la estimación de coste. Al confirmar, conserva la intención para que una persona pueda revisarla.",
+        "en": "Forge rechecks the source, target, proposed policy and cost estimate. After confirmation it records the intent for a person to review."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Huella",
+            "en": "Fingerprint"
+          },
+          "value": {
+            "es": "Si cambian los datos relevantes entre la revisión y la confirmación, hay que repetir el prechequeo.",
+            "en": "If material inputs change between review and confirmation, preflight must run again."
+          }
+        },
+        {
+          "label": {
+            "es": "Reintentos",
+            "en": "Retries"
+          },
+          "value": {
+            "es": "La misma intención con la misma clave devuelve la propuesta vigente sin duplicarla ni ampliar su vigencia.",
+            "en": "Retrying the same intent with the same key returns the existing valid proposal without duplicating or extending it."
+          }
+        },
+        {
+          "label": {
+            "es": "Persistencia",
+            "en": "Storage"
+          },
+          "value": {
+            "es": "Firestore guarda la propuesta durante su periodo de validez. El historial de ejecuciones se conserva por separado.",
+            "en": "Firestore stores the proposal with a validity window. Execution history is kept separately."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Confirmar crea un registro. La propuesta no concede permisos ni inicia un flujo de publicación.",
+        "en": "Confirmation creates a record. The proposal grants no permissions and starts no release workflow."
+      }
+    },
+    {
+      "id": "dispatch",
+      "zoneId": "control",
+      "icon": "CirclePlay",
+      "kind": "human",
+      "badge": {
+        "es": "Manual",
+        "en": "Manual"
+      },
+      "title": {
+        "es": "Decisión de publicar",
+        "en": "Release decision"
+      },
+      "subtitle": {
+        "es": "Autorización en Actions",
+        "en": "Authorization in Actions"
+      },
+      "summary": {
+        "es": "El responsable verifica el commit y el destino e inicia manualmente el flujo autorizado en GitHub Actions. La política aprobada se lee fuera de la aplicación.",
+        "en": "The owner verifies the commit and target and manually starts the authorized workflow in GitHub Actions. Approved policy is read independently of the app."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Origen",
+            "en": "Source"
+          },
+          "value": {
+            "es": "Se cotejan el repositorio permitido, la rama aprobada y el identificador completo del commit.",
+            "en": "The allowed repository, approved branch and full commit identifier are checked together."
+          }
+        },
+        {
+          "label": {
+            "es": "Contrato dual",
+            "en": "Two-part contract"
+          },
+          "value": {
+            "es": "El plan compara producto, tipo de carga y requisitos con el perfil, los límites y la exposición que autoriza la política.",
+            "en": "The plan compares the product, workload type and requirements with the profile, limits and exposure authorized by policy."
+          }
+        },
+        {
+          "label": {
+            "es": "Destino",
+            "en": "Target"
+          },
+          "value": {
+            "es": "El tipo de carga determina si se prepara una imagen o un conjunto de archivos estáticos.",
+            "en": "The workload type determines whether to prepare an image or a set of static files."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "El acceso federado se restringe por origen, flujo, rama, evento manual, responsable y entorno.",
+        "en": "Federated access is constrained by source, workflow, branch, manual event, operator and environment."
+      }
+    },
+    {
+      "id": "evidence",
+      "zoneId": "production",
+      "icon": "ChartNoAxesCombined",
+      "kind": "observer",
+      "badge": {
+        "es": "FinOps",
+        "en": "FinOps"
+      },
+      "title": {
+        "es": "Evidencia y coste",
+        "en": "Evidence and cost"
+      },
+      "subtitle": {
+        "es": "Actividad, uso y factura",
+        "en": "Activity, usage and billing"
+      },
+      "summary": {
+        "es": "Contrasto lo que se intentó publicar con la revisión que recibe tráfico. Los datos de consumo y facturación permiten estudiar la evolución del coste por producto.",
+        "en": "I compare the attempted release with the revision serving traffic. Usage and billing data show how each product’s costs change over time."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Ejecuciones",
+            "en": "Workflow runs"
+          },
+          "value": {
+            "es": "Cada intento registrado se conserva en un historial de Firestore independiente de la vigencia de la propuesta.",
+            "en": "Each recorded attempt is kept in a Firestore history independent of the proposal’s lifetime."
+          }
+        },
+        {
+          "label": {
+            "es": "Observabilidad",
+            "en": "Observability"
+          },
+          "value": {
+            "es": "Las solicitudes, los errores y la latencia ayudan a evaluar el comportamiento tras un cambio.",
+            "en": "Requests, errors and latency help assess behavior after a change."
+          }
+        },
+        {
+          "label": {
+            "es": "BigQuery",
+            "en": "BigQuery"
+          },
+          "value": {
+            "es": "La vista diaria sigue el uso. La mensual desglosa la factura. Las consultas tienen un límite de bytes facturables.",
+            "en": "The daily view tracks usage. The monthly view breaks down the bill. Queries have a billed-bytes cap."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "El panel lee vistas autorizadas. Una estimación o una lectura incompleta no se presenta como gasto confirmado.",
+        "en": "The dashboard reads authorized views. Estimates and incomplete readings are kept distinct from confirmed spend."
+      }
+    },
+    {
+      "id": "runtime",
+      "zoneId": "production",
+      "icon": "Cloud",
+      "kind": "runtime",
+      "badge": {
+        "es": "Europa",
+        "en": "Europe"
+      },
+      "title": {
+        "es": "Versión en servicio",
+        "en": "Serving version"
+      },
+      "subtitle": {
+        "es": "Cloud Run o Hosting",
+        "en": "Cloud Run or Hosting"
+      },
+      "summary": {
+        "es": "Para una aplicación HTTP compruebo la revisión y el tráfico en Cloud Run. Para un sitio estático verifico la versión publicada en Firebase Hosting.",
+        "en": "For an HTTP app I check the Cloud Run revision and its traffic. For a static site I verify the release on Firebase Hosting."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Contenedor",
+            "en": "Container"
+          },
+          "value": {
+            "es": "Cloud Run opera en Europa y puede escalar a cero. Una candidata compatible se prueba sin recibir tráfico normal.",
+            "en": "Cloud Run operates in Europe and can scale to zero. An eligible candidate can be tested without regular traffic."
+          }
+        },
+        {
+          "label": {
+            "es": "Contenido estático",
+            "en": "Static content"
+          },
+          "value": {
+            "es": "Un canal temporal permite revisar contenido público antes de llevarlo al sitio principal.",
+            "en": "A temporary channel allows review of public content before it goes to the main site."
+          }
+        },
+        {
+          "label": {
+            "es": "Verificación",
+            "en": "Verification"
+          },
+          "value": {
+            "es": "Compruebo el acceso esperado, el estado del servicio y la versión que realmente atiende las peticiones.",
+            "en": "I check expected access, service health and which version actually serves requests."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "Una revisión creada puede seguir sin tráfico. La promoción y la recuperación se verifican por separado.",
+        "en": "A newly created revision may still have no traffic. Promotion and recovery are verified separately."
+      }
+    },
+    {
+      "id": "artifact",
+      "zoneId": "production",
+      "icon": "PackageCheck",
+      "kind": "artifact",
+      "badge": {
+        "es": "SHA-256",
+        "en": "SHA-256"
+      },
+      "title": {
+        "es": "Artefacto verificado",
+        "en": "Verified artifact"
+      },
+      "subtitle": {
+        "es": "Identidad del contenido",
+        "en": "Content identity"
+      },
+      "summary": {
+        "es": "El commit identifica el código de partida. La huella del artefacto identifica los bytes resultantes y permite comprobar qué se entrega al destino.",
+        "en": "The commit identifies the source code. The artifact digest identifies the resulting bytes and lets me verify what reaches the target."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Compilación",
+            "en": "Build"
+          },
+          "value": {
+            "es": "La fase que ejecuta código de la aplicación trabaja sin credenciales de publicación en la nube.",
+            "en": "The stage that runs application code has no cloud publishing credentials."
+          }
+        },
+        {
+          "label": {
+            "es": "Imagen",
+            "en": "Image"
+          },
+          "value": {
+            "es": "Una identidad federada publica la imagen sin arrancarla. El despliegue usa una referencia por digest.",
+            "en": "A federated identity publishes the image without starting it. The release uses a digest reference."
+          }
+        },
+        {
+          "label": {
+            "es": "Archivos",
+            "en": "Files"
+          },
+          "value": {
+            "es": "La ruta estática calcula SHA-256 sobre rutas y contenido y lo vuelve a verificar tras la transferencia.",
+            "en": "The static path computes SHA-256 over paths and content and checks it again after transfer."
+          }
+        }
+      ],
+      "securityGuarantee": {
+        "es": "La identidad que publica una imagen y la que aplica la revisión tienen funciones separadas.",
+        "en": "The identity publishing an image and the one applying a revision have separate roles."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "scope",
+      "from": "owner",
+      "to": "brief",
+      "kind": "human-gate",
+      "label": {
+        "es": "Objetivo",
+        "en": "Goal"
+      },
+      "title": {
+        "es": "Acordar qué debe funcionar",
+        "en": "Agree on what must work"
+      },
+      "detail": {
+        "es": "El responsable concreta una tarea y decide qué queda fuera antes de delegar. Los agentes plantean las preguntas que afectan al resultado.",
+        "en": "The owner defines a task and sets its limits before delegating. Agents ask the questions that affect the outcome."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Entrada",
+            "en": "Input"
+          },
+          "value": {
+            "es": "Una necesidad de la persona que usará el producto.",
+            "en": "A need expressed by the person who will use the product."
+          }
+        },
+        {
+          "label": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "value": {
+            "es": "Un resultado observable y una forma de comprobarlo.",
+            "en": "An observable outcome and a way to verify it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "agree",
+      "from": "brief",
+      "to": "blueprint",
+      "kind": "human-gate",
+      "label": {
+        "es": "Criterios",
+        "en": "Criteria"
+      },
+      "title": {
+        "es": "Convertir decisiones en criterios",
+        "en": "Turn decisions into criteria"
+      },
+      "detail": {
+        "es": "El responsable elige una dirección. Lo acordado queda en los documentos del proyecto y guía tanto el desarrollo como la revisión.",
+        "en": "The owner selects a direction. The project documents capture the decision and guide both implementation and review."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Producto",
+            "en": "Product"
+          },
+          "value": {
+            "es": "Tarea principal, alcance y condiciones de aceptación.",
+            "en": "Main task, scope and acceptance conditions."
+          }
+        },
+        {
+          "label": {
+            "es": "Diseño",
+            "en": "Design"
+          },
+          "value": {
+            "es": "Interacción, estados, temas y alternativa con movimiento reducido.",
+            "en": "Interaction, states, themes and reduced-motion behavior."
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry",
+      "from": "owner",
+      "to": "access",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Acceso",
+        "en": "Access"
+      },
+      "title": {
+        "es": "Entrar desde un dispositivo autorizado",
+        "en": "Connect from an authorized device"
+      },
+      "detail": {
+        "es": "El acceso remoto al laboratorio usa WireGuard y DNS dividido. Solo las consultas de los nombres privados necesitan esa resolución.",
+        "en": "Remote access to the lab uses WireGuard and split DNS. Only private names need that resolution path."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Transporte",
+            "en": "Transport"
+          },
+          "value": {
+            "es": "El túnel cifra el trayecto remoto.",
+            "en": "The tunnel encrypts the remote connection."
+          }
+        },
+        {
+          "label": {
+            "es": "Límite",
+            "en": "Boundary"
+          },
+          "value": {
+            "es": "Resolver un nombre no concede permiso para abrirlo.",
+            "en": "Resolving a name does not grant access to it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "from": "access",
+      "to": "workspace",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Sesión",
+        "en": "Session"
+      },
+      "title": {
+        "es": "Acceder al entorno de desarrollo",
+        "en": "Access the development environment"
+      },
+      "detail": {
+        "es": "La sesión de trabajo entra por HTTPS a través del proxy. El hipervisor conserva un canal de administración separado para el invitado.",
+        "en": "The work session uses HTTPS through the proxy. The hypervisor retains a separate channel for guest administration."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Desarrollo",
+            "en": "Development"
+          },
+          "value": {
+            "es": "La sesión permite trabajar sobre el proyecto autorizado.",
+            "en": "The session supports work on the authorized project."
+          }
+        },
+        {
+          "label": {
+            "es": "Gestión",
+            "en": "Administration"
+          },
+          "value": {
+            "es": "QEMU Guest Agent evita abrir SSH entrante en la máquina de desarrollo.",
+            "en": "QEMU Guest Agent avoids opening inbound SSH on the development machine."
+          }
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "from": "blueprint",
+      "to": "workspace",
+      "kind": "automated",
+      "label": {
+        "es": "Reglas",
+        "en": "Rules"
+      },
+      "title": {
+        "es": "Cargar las reglas del proyecto",
+        "en": "Load project rules"
+      },
+      "detail": {
+        "es": "Al iniciar el trabajo, los agentes leen las instrucciones aplicables y consultan las guías que necesitan para la tarea.",
+        "en": "When work starts, agents read applicable instructions and consult the guides needed for the task."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Contexto",
+            "en": "Context"
+          },
+          "value": {
+            "es": "Los documentos del proyecto mantienen las decisiones entre sesiones.",
+            "en": "Project documents preserve decisions across sessions."
+          }
+        },
+        {
+          "label": {
+            "es": "Alcance",
+            "en": "Scope"
+          },
+          "value": {
+            "es": "El perfil técnico se gestiona por separado de la activación de marca.",
+            "en": "The technical profile is managed separately from brand activation."
+          }
+        }
+      ]
+    },
+    {
+      "id": "serve",
+      "from": "workspace",
+      "to": "preview",
+      "kind": "automated",
+      "label": {
+        "es": "Pruebas",
+        "en": "Tests"
+      },
+      "title": {
+        "es": "Probar el cambio en el navegador",
+        "en": "Test the change in a browser"
+      },
+      "detail": {
+        "es": "Una vez iniciado el entorno de prueba, el verificador comprueba el enlace HTTPS y Playwright recorre la interfaz sobre la misma revisión.",
+        "en": "Once the test environment starts, the checker verifies the HTTPS link and Playwright exercises the interface on the same revision."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Aislamiento",
+            "en": "Isolation"
+          },
+          "value": {
+            "es": "Las pruebas automatizadas se ejecutan sin privilegios de administrador y con red restringida.",
+            "en": "Automated checks run without administrator privileges and with restricted networking."
+          }
+        },
+        {
+          "label": {
+            "es": "Cobertura",
+            "en": "Coverage"
+          },
+          "value": {
+            "es": "Escritorio, móvil, foco, navegación y errores de consola o red.",
+            "en": "Desktop, mobile, focus, navigation and console or network errors."
+          }
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "from": "access",
+      "to": "preview",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "HTTPS",
+        "en": "HTTPS"
+      },
+      "title": {
+        "es": "Abrir la vista previa sin exponerla",
+        "en": "Open a preview without exposing it"
+      },
+      "detail": {
+        "es": "Caddy dirige el nombre autorizado al proceso local correspondiente. El dominio separado evita compartir el ámbito de cookies de producción.",
+        "en": "Caddy routes the authorized host name to the matching local process. A separate domain keeps previews outside the production cookie scope."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "TLS",
+            "en": "TLS"
+          },
+          "value": {
+            "es": "El certificado se obtiene mediante validación DNS-01. HSTS precargado exige HTTPS desde el primer acceso en navegadores compatibles.",
+            "en": "DNS-01 validates certificate issuance. Preloaded HSTS requires HTTPS from the first visit in supporting browsers."
+          }
+        },
+        {
+          "label": {
+            "es": "Sesión",
+            "en": "Session"
+          },
+          "value": {
+            "es": "Cada vista previa restringe las cookies a su propio host.",
+            "en": "Each preview restricts cookies to its own host."
+          }
+        }
+      ]
+    },
+    {
+      "id": "submit",
+      "from": "workspace",
+      "to": "pr",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Rama",
+        "en": "Branch"
+      },
+      "title": {
+        "es": "Proponer código con permisos limitados",
+        "en": "Propose code with limited permissions"
+      },
+      "detail": {
+        "es": "Una identidad temporal de GitHub permite trabajar en repositorios seleccionados. La rama de trabajo y la PR dejan el cambio disponible para revisión.",
+        "en": "A temporary GitHub identity allows work on selected repositories. The working branch and pull request make the change available for review."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Permiso",
+            "en": "Permission"
+          },
+          "value": {
+            "es": "El acceso de desarrollo excluye la administración de la infraestructura.",
+            "en": "Development access excludes infrastructure administration."
+          }
+        },
+        {
+          "label": {
+            "es": "Protección",
+            "en": "Protection"
+          },
+          "value": {
+            "es": "La clave que emite las credenciales temporales se conserva fuera del entorno de desarrollo.",
+            "en": "The key issuing temporary credentials stays outside the development environment."
+          }
+        }
+      ]
+    },
+    {
+      "id": "package",
+      "from": "workspace",
+      "to": "review",
+      "kind": "automated",
+      "label": {
+        "es": "Diff",
+        "en": "Diff"
+      },
+      "title": {
+        "es": "Preparar material para otra sesión",
+        "en": "Prepare material for a fresh session"
+      },
+      "detail": {
+        "es": "Al solicitar la revisión, kdv-review-pack calcula la base común, recopila el diff y comprueba el paquete antes de entregarlo.",
+        "en": "When a review is requested, kdv-review-pack finds the common base, gathers the diff and checks the bundle before handoff."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Contenido",
+            "en": "Contents"
+          },
+          "value": {
+            "es": "Incluye archivos de texto nuevos aunque aún no estén en el índice.",
+            "en": "It includes new text files even before they are staged."
+          }
+        },
+        {
+          "label": {
+            "es": "Protección",
+            "en": "Protection"
+          },
+          "value": {
+            "es": "Las rutas sensibles o una detección de secretos detienen la generación.",
+            "en": "Sensitive paths or a secret detection stop generation."
+          }
+        }
+      ]
+    },
+    {
+      "id": "qa",
+      "from": "preview",
+      "to": "review",
+      "kind": "human-gate",
+      "label": {
+        "es": "Validación",
+        "en": "Sign-off"
+      },
+      "title": {
+        "es": "Contrastar la experiencia con lo acordado",
+        "en": "Compare the experience with the brief"
+      },
+      "detail": {
+        "es": "Reviso la interacción en pantallas distintas y comparto evidencia depurada con la segunda sesión. Un resultado automático se interpreta junto con la tarea real.",
+        "en": "I review the interaction on different screens and share sanitized evidence with the second session. Automated results are interpreted in the context of the actual task."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Pregunta",
+            "en": "Question"
+          },
+          "value": {
+            "es": "¿Se puede completar la tarea con teclado y con tacto?",
+            "en": "Can the task be completed using both keyboard and touch?"
+          }
+        },
+        {
+          "label": {
+            "es": "Prueba",
+            "en": "Check"
+          },
+          "value": {
+            "es": "El recorrido debe reproducirse sobre la versión evaluada.",
+            "en": "The walkthrough must be reproducible on the version under review."
+          }
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "from": "pr",
+      "to": "review",
+      "kind": "automated",
+      "label": {
+        "es": "CI",
+        "en": "CI"
+      },
+      "title": {
+        "es": "Adjuntar resultados verificables",
+        "en": "Attach verifiable results"
+      },
+      "detail": {
+        "es": "La integración continua ejecuta los controles aplicables y muestra el resultado asociado al cambio. La segunda revisión examina qué fallo real detectaría cada prueba.",
+        "en": "Continuous integration runs the applicable checks and reports results against the change. The second review looks at which real failure each test would catch."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Higiene",
+            "en": "Hygiene"
+          },
+          "value": {
+            "es": "Gitleaks y validación del manifiesto cuando corresponde.",
+            "en": "Gitleaks and manifest validation where applicable."
+          }
+        },
+        {
+          "label": {
+            "es": "Alcance",
+            "en": "Scope"
+          },
+          "value": {
+            "es": "El resultado de CI describe la revisión analizada. Un cambio posterior necesita nuevas comprobaciones.",
+            "en": "CI results describe the revision tested. Later changes require fresh checks."
+          }
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "from": "review",
+      "to": "main",
+      "kind": "human-gate",
+      "label": {
+        "es": "Integrar",
+        "en": "Merge"
+      },
+      "title": {
+        "es": "Aceptar el cambio revisado",
+        "en": "Accept the reviewed change"
+      },
+      "detail": {
+        "es": "El responsable contrasta el dictamen con las pruebas y decide si integra la PR por squash. Los problemas reales de alta gravedad requieren corrección previa.",
+        "en": "The owner checks the review against the evidence and decides whether to squash merge the pull request. Confirmed high-severity issues require a fix first."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Bloqueo",
+            "en": "Blocker"
+          },
+          "value": {
+            "es": "P0 y P1 exigen evidencia de un impacto real.",
+            "en": "P0 and P1 require evidence of real impact."
+          }
+        },
+        {
+          "label": {
+            "es": "Resultado",
+            "en": "Result"
+          },
+          "value": {
+            "es": "Un commit de integración en la rama protegida, sin publicación automática.",
+            "en": "One merge commit on the protected branch, with no automatic release."
+          }
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "from": "main",
+      "to": "forge",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Lectura",
+        "en": "Read"
+      },
+      "title": {
+        "es": "Comparar el origen con la versión activa",
+        "en": "Compare the source with the active version"
+      },
+      "detail": {
+        "es": "Forge lee el manifiesto del commit seleccionado en un repositorio autorizado y contrasta su procedencia con la evidencia de las revisiones en servicio.",
+        "en": "Forge reads the manifest at the selected commit in an authorized repository and checks its provenance against evidence from serving revisions."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Acceso",
+            "en": "Access"
+          },
+          "value": {
+            "es": "Solo lectura de contenido y metadatos de los repositorios permitidos.",
+            "en": "Read-only access to content and metadata in allowed repositories."
+          }
+        },
+        {
+          "label": {
+            "es": "Certeza",
+            "en": "Confidence"
+          },
+          "value": {
+            "es": "Si faltan datos necesarios, la comparación queda sin verificar.",
+            "en": "If required data is missing, the comparison remains unverified."
+          }
+        }
+      ]
+    },
+    {
+      "id": "private",
+      "from": "owner",
+      "to": "forge",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Identidad",
+        "en": "Identity"
+      },
+      "title": {
+        "es": "Verificar a la persona y al dispositivo",
+        "en": "Verify both the person and the device"
+      },
+      "detail": {
+        "es": "El acceso a Forge es independiente de la sesión de desarrollo. Cloudflare Access verifica la identidad y mTLS exige un certificado de cliente autorizado.",
+        "en": "Forge access is independent of the development session. Cloudflare Access checks the user’s identity and mTLS requires an authorized client certificate."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Borde",
+            "en": "Edge"
+          },
+          "value": {
+            "es": "El Worker vuelve a comprobar el certificado y exige la afirmación de identidad antes de invocar el servicio mediante credenciales federadas.",
+            "en": "The Worker rechecks the certificate and requires an identity assertion before invoking the service with federated credentials."
+          }
+        },
+        {
+          "label": {
+            "es": "Aplicación",
+            "en": "Application"
+          },
+          "value": {
+            "es": "La aplicación valida el token firmado y comprueba que la persona esté autorizada.",
+            "en": "The app verifies the signed token and checks that the user is authorized."
+          }
+        }
+      ]
+    },
+    {
+      "id": "confirm",
+      "from": "forge",
+      "to": "proposal",
+      "kind": "human-gate",
+      "label": {
+        "es": "Confirmar",
+        "en": "Confirm"
+      },
+      "title": {
+        "es": "Guardar la intención revisada",
+        "en": "Save the reviewed intent"
+      },
+      "detail": {
+        "es": "El operador revisa el prechequeo y confirma la intención. El servidor comprueba de nuevo los datos y crea un registro inmutable si la selección sigue siendo válida.",
+        "en": "The operator reviews the preflight and confirms the intent. The server checks the data again and creates an immutable record if the selection is still valid."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Cambio material",
+            "en": "Material change"
+          },
+          "value": {
+            "es": "Una huella distinta obliga a volver a revisar la selección.",
+            "en": "A different fingerprint requires the selection to be reviewed again."
+          }
+        },
+        {
+          "label": {
+            "es": "Vigencia",
+            "en": "Validity"
+          },
+          "value": {
+            "es": "La propuesta tiene una vigencia máxima de 24 horas. Reintentar no reinicia el plazo.",
+            "en": "The proposal is valid for up to 24 hours. Retrying does not reset the clock."
+          }
+        }
+      ]
+    },
+    {
+      "id": "handoff",
+      "from": "proposal",
+      "to": "dispatch",
+      "kind": "human-gate",
+      "label": {
+        "es": "Revisar",
+        "en": "Review"
+      },
+      "title": {
+        "es": "Pasar de propuesta a decisión humana",
+        "en": "Move from a proposal to a human decision"
+      },
+      "detail": {
+        "es": "El resumen orienta al responsable hacia el flujo adecuado. Solo una persona autorizada puede iniciar la ejecución en Actions tras revisar los valores y resolver los pendientes.",
+        "en": "The summary directs the owner to the appropriate workflow. Only an authorized person can start a run in Actions after reviewing the inputs and resolving pending items."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Transferencia",
+            "en": "Handoff"
+          },
+          "value": {
+            "es": "El resumen identifica el origen, el destino y la intención. El enlace solo abre la herramienta.",
+            "en": "The summary identifies the source, target and intent. The link only opens the tool."
+          }
+        },
+        {
+          "label": {
+            "es": "Separación",
+            "en": "Separation"
+          },
+          "value": {
+            "es": "Una propuesta puede caducar sin que se haya ejecutado nada.",
+            "en": "A proposal can expire without any workflow having run."
+          }
+        }
+      ]
+    },
+    {
+      "id": "select",
+      "from": "main",
+      "to": "dispatch",
+      "kind": "human-gate",
+      "label": {
+        "es": "Commit",
+        "en": "Commit"
+      },
+      "title": {
+        "es": "Elegir una versión con procedencia comprobable",
+        "en": "Choose a version with verifiable provenance"
+      },
+      "detail": {
+        "es": "El responsable selecciona el identificador completo del commit integrado. El flujo contrasta su procedencia con el origen y la rama aprobados antes de construir.",
+        "en": "The owner selects the full identifier of the merged commit. The workflow checks its provenance against the approved source and branch before building."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Control",
+            "en": "Check"
+          },
+          "value": {
+            "es": "La aprobación de la política se mantiene fuera del código de la aplicación.",
+            "en": "Policy approval is kept outside the app’s code."
+          }
+        },
+        {
+          "label": {
+            "es": "Independencia",
+            "en": "Independence"
+          },
+          "value": {
+            "es": "El flujo verifica sus entradas aunque no haya una propuesta asociada.",
+            "en": "The workflow verifies its inputs even if no proposal is attached."
+          }
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "from": "dispatch",
+      "to": "artifact",
+      "kind": "automated",
+      "label": {
+        "es": "Construir",
+        "en": "Build"
+      },
+      "title": {
+        "es": "Construir después de validar el contrato",
+        "en": "Build after validating the contract"
+      },
+      "detail": {
+        "es": "La automatización contrasta las necesidades de la aplicación con la política aprobada. Si son compatibles, prepara el artefacto sin otorgar credenciales de publicación al proceso de compilación.",
+        "en": "Automation checks app requirements against the approved policy. If they match, it prepares the artifact without granting publication credentials to the build process."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Validación",
+            "en": "Validation"
+          },
+          "value": {
+            "es": "Se rechazan productos incompatibles, campos ajenos al esquema y secretos solicitados sin aprobación.",
+            "en": "Mismatched products, unknown fields and requests for unapproved secrets are rejected."
+          }
+        },
+        {
+          "label": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "value": {
+            "es": "Se transfiere una imagen empaquetada o un conjunto de archivos estáticos según el perfil.",
+            "en": "The selected profile determines whether a packaged image or a set of static files is transferred."
+          }
+        }
+      ]
+    },
+    {
+      "id": "image",
+      "from": "artifact",
+      "to": "runtime",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Imagen",
+        "en": "Image"
+      },
+      "title": {
+        "es": "Entregar a Cloud Run la imagen verificada",
+        "en": "Pass the verified image to Cloud Run"
+      },
+      "detail": {
+        "es": "Una identidad publica la imagen. Otra aplica la revisión mediante una referencia por digest SHA-256. La federación OIDC limita las credenciales temporales al flujo autorizado.",
+        "en": "One identity publishes the image. Another applies the revision using a SHA-256 digest reference. OIDC federation limits short-lived credentials to the authorized workflow."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Identidad",
+            "en": "Identity"
+          },
+          "value": {
+            "es": "Workload Identity Federation intercambia la identidad del flujo por acceso temporal sin claves persistentes de nube en la compilación.",
+            "en": "Workload Identity Federation exchanges workflow identity for temporary access without long-lived cloud keys in the build."
+          }
+        },
+        {
+          "label": {
+            "es": "Candidata",
+            "en": "Candidate"
+          },
+          "value": {
+            "es": "Cuando el perfil lo admite, se puede verificar la revisión sin asignarle tráfico normal antes de decidir si se promociona.",
+            "en": "For eligible profiles, the revision can be checked without regular traffic before deciding whether to promote it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "from": "artifact",
+      "to": "runtime",
+      "kind": "automated",
+      "label": {
+        "es": "Estático",
+        "en": "Static"
+      },
+      "title": {
+        "es": "Verificar los archivos de Firebase Hosting",
+        "en": "Verify Firebase Hosting files"
+      },
+      "detail": {
+        "es": "Como alternativa a la imagen, el flujo estático vuelve a calcular la huella de los archivos recibidos. Una discrepancia detiene la publicación.",
+        "en": "As an alternative to the image path, the static workflow recomputes the digest of the received files. A mismatch stops publication."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Simulación",
+            "en": "Dry run"
+          },
+          "value": {
+            "es": "Permite revisar el destino y la huella sin publicar el sitio.",
+            "en": "It lets the owner review the target and digest without publishing the site."
+          }
+        },
+        {
+          "label": {
+            "es": "Canal temporal",
+            "en": "Temporary channel"
+          },
+          "value": {
+            "es": "El contenido público se puede revisar en un canal que caduca a las 24 horas.",
+            "en": "Public content can be reviewed in a channel that expires after 24 hours."
+          }
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "from": "dispatch",
+      "to": "evidence",
+      "kind": "automated",
+      "label": {
+        "es": "Resultado",
+        "en": "Result"
+      },
+      "title": {
+        "es": "Registrar el resultado de cada intento",
+        "en": "Record each attempt’s outcome"
+      },
+      "detail": {
+        "es": "La automatización registra los resultados de ejecución en una base separada. Una ejecución puede conservarse aunque su propuesta haya caducado o no exista.",
+        "en": "Automation records run results in a separate database. A run can remain in history even if its proposal has expired or never existed."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Correlación",
+            "en": "Correlation"
+          },
+          "value": {
+            "es": "La relación se comprueba por producto, commit y flujo cuando están disponibles.",
+            "en": "The link is checked against product, commit and workflow when available."
+          }
+        },
+        {
+          "label": {
+            "es": "Límite",
+            "en": "Boundary"
+          },
+          "value": {
+            "es": "El historial conserva evidencia. Una entrada anterior no autoriza una reversión.",
+            "en": "History preserves evidence. A previous entry does not authorize a rollback."
+          }
+        }
+      ]
+    },
+    {
+      "id": "measure",
+      "from": "runtime",
+      "to": "evidence",
+      "kind": "automated",
+      "label": {
+        "es": "Señales",
+        "en": "Signals"
+      },
+      "title": {
+        "es": "Observar el servicio tras el cambio",
+        "en": "Observe the service after the change"
+      },
+      "detail": {
+        "es": "Las métricas y los registros describen el comportamiento del servicio. La facturación se incorpora al histórico con su propio ritmo de actualización.",
+        "en": "Metrics and logs describe service behavior. Billing data enters the historical record on its own update schedule."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "Servicio",
+            "en": "Service"
+          },
+          "value": {
+            "es": "Revisión, tráfico, volumen de peticiones, errores y latencia cuando están disponibles.",
+            "en": "Revision, traffic, request volume, errors and latency when available."
+          }
+        },
+        {
+          "label": {
+            "es": "Coste",
+            "en": "Cost"
+          },
+          "value": {
+            "es": "El día de consumo y el mes de factura responden a preguntas distintas.",
+            "en": "Usage day and billing month answer different questions."
+          }
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "from": "evidence",
+      "to": "forge",
+      "kind": "isolation-boundary",
+      "label": {
+        "es": "Consulta",
+        "en": "Query"
+      },
+      "title": {
+        "es": "Consultar actividad y coste con permisos de lectura",
+        "en": "Read activity and cost with limited permissions"
+      },
+      "detail": {
+        "es": "Forge consulta el historial de ejecuciones y las vistas autorizadas de BigQuery. La lectura conserva su fecha y las advertencias de cobertura.",
+        "en": "Forge queries run history and authorized BigQuery views. Each reading retains its timestamp and coverage warnings."
+      },
+      "facts": [
+        {
+          "label": {
+            "es": "FinOps",
+            "en": "FinOps"
+          },
+          "value": {
+            "es": "El servidor limita los bytes facturables por consulta y distingue consumo diario de facturación mensual.",
+            "en": "The server caps billable bytes per query and separates daily usage from monthly billing."
+          }
+        },
+        {
+          "label": {
+            "es": "Privilegios",
+            "en": "Privileges"
+          },
+          "value": {
+            "es": "El panel puede consultar el resultado sin poder modificar la ejecución ni reasignar tráfico.",
+            "en": "The dashboard can read the outcome without changing the run or shifting traffic."
+          }
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "e2e",
+      "label": {
+        "es": "Flujo completo E2E",
+        "en": "Full end-to-end workflow"
+      },
+      "summary": {
+        "es": "Sigue un cambio desde la especificación hasta la comprobación de la versión publicada y su coste.",
+        "en": "Follow a change from specification through verification of the released version and its cost."
+      },
+      "visibleNodeIds": [
+        "owner",
+        "brief",
+        "blueprint",
+        "access",
+        "workspace",
+        "preview",
+        "pr",
+        "review",
+        "main",
+        "forge",
+        "proposal",
+        "dispatch",
+        "evidence",
+        "runtime",
+        "artifact"
+      ],
+      "visibleEdgeIds": [
+        "scope",
+        "agree",
+        "entry",
+        "session",
+        "rules",
+        "serve",
+        "route",
+        "submit",
+        "package",
+        "qa",
+        "checks",
+        "accept",
+        "source",
+        "private",
+        "confirm",
+        "handoff",
+        "select",
+        "build",
+        "image",
+        "site",
+        "history",
+        "measure",
+        "read"
+      ],
+      "highlightEdgeIds": [
+        "scope",
+        "accept",
+        "handoff",
+        "build",
+        "read"
+      ],
+      "tourStepIds": [
+        "define",
+        "isolate",
+        "test",
+        "inspect",
+        "merge",
+        "compare",
+        "propose",
+        "authorize",
+        "deliver",
+        "observe"
+      ]
+    },
+    {
+      "id": "security",
+      "label": {
+        "es": "Fronteras de seguridad y aislamiento",
+        "en": "Security boundaries and isolation"
+      },
+      "summary": {
+        "es": "Explora cómo se separan el acceso al laboratorio, las vistas previas, la revisión de código y la consulta privada de Forge.",
+        "en": "Explore the separation between lab access, previews, code review and private access to Forge."
+      },
+      "visibleNodeIds": [
+        "owner",
+        "blueprint",
+        "access",
+        "workspace",
+        "preview",
+        "pr",
+        "review",
+        "main",
+        "forge"
+      ],
+      "visibleEdgeIds": [
+        "entry",
+        "session",
+        "rules",
+        "serve",
+        "route",
+        "submit",
+        "package",
+        "qa",
+        "checks",
+        "source",
+        "private"
+      ],
+      "highlightEdgeIds": [
+        "entry",
+        "session",
+        "route",
+        "submit",
+        "private",
+        "source"
+      ],
+      "tourStepIds": [
+        "isolate",
+        "test",
+        "inspect",
+        "compare"
+      ]
+    },
+    {
+      "id": "release",
+      "label": {
+        "es": "Despliegue inmutable y Kadvora Forge",
+        "en": "Immutable delivery and Kadvora Forge"
+      },
+      "summary": {
+        "es": "Compara una propuesta con una ejecución y sigue la huella del contenido hasta la revisión en servicio y el historial.",
+        "en": "Compare a proposal with a workflow run and follow the content digest to the serving revision and its history."
+      },
+      "visibleNodeIds": [
+        "owner",
+        "main",
+        "forge",
+        "proposal",
+        "dispatch",
+        "evidence",
+        "runtime",
+        "artifact"
+      ],
+      "visibleEdgeIds": [
+        "source",
+        "private",
+        "confirm",
+        "handoff",
+        "select",
+        "build",
+        "image",
+        "site",
+        "history",
+        "measure",
+        "read"
+      ],
+      "highlightEdgeIds": [
+        "confirm",
+        "handoff",
+        "select",
+        "image",
+        "site",
+        "history",
+        "read"
+      ],
+      "tourStepIds": [
+        "compare",
+        "propose",
+        "authorize",
+        "deliver",
+        "observe"
+      ]
+    }
+  ],
+  "tourSteps": [
+    {
+      "id": "define",
+      "order": 1,
+      "scenarioId": "e2e",
+      "title": {
+        "es": "Defino qué debe cambiar",
+        "en": "I define what needs to change"
+      },
+      "actor": "human",
+      "summary": {
+        "es": "Aclaro la tarea, comparo opciones cuando hay decisiones abiertas y acuerdo una forma de comprobar el resultado.",
+        "en": "I clarify the task, compare options when decisions are open and agree on how to verify the result."
+      },
+      "whyItMatters": {
+        "es": "Un criterio observable permite que la persona, el agente y quien revisa evalúen el mismo resultado.",
+        "en": "An observable criterion lets the owner, agent and reviewer evaluate the same outcome."
+      },
+      "activeNodeIds": [
+        "owner",
+        "brief",
+        "blueprint"
+      ],
+      "activeEdgeIds": [
+        "scope",
+        "agree"
+      ],
+      "focusNodeId": "brief"
+    },
+    {
+      "id": "isolate",
+      "order": 2,
+      "scenarioId": "security",
+      "title": {
+        "es": "El agente trabaja dentro de un entorno aislado",
+        "en": "The agent works in an isolated environment"
+      },
+      "actor": "agent",
+      "summary": {
+        "es": "Accedo al laboratorio por un canal privado. El agente aplica las reglas del proyecto en la máquina de desarrollo, con permisos limitados al trabajo autorizado.",
+        "en": "I enter the lab through a private channel. The agent follows project rules in the development machine with permissions limited to the authorized work."
+      },
+      "whyItMatters": {
+        "es": "Una tarea de programación no requiere acceso administrativo a los sistemas que ejecutarán el producto.",
+        "en": "A coding task requires no administrative access to the systems that will run the product."
+      },
+      "activeNodeIds": [
+        "owner",
+        "access",
+        "blueprint",
+        "workspace"
+      ],
+      "activeEdgeIds": [
+        "entry",
+        "session",
+        "rules"
+      ],
+      "focusNodeId": "workspace"
+    },
+    {
+      "id": "test",
+      "order": 3,
+      "scenarioId": "security",
+      "title": {
+        "es": "La vista previa se prueba en privado",
+        "en": "The preview is tested privately"
+      },
+      "actor": "system",
+      "summary": {
+        "es": "Caddy dirige el tráfico HTTPS al proceso local. Playwright comprueba escritorio y móvil. Abro la misma versión para revisar la interacción.",
+        "en": "Caddy routes HTTPS traffic to the local process. Playwright checks desktop and mobile. I open the same version to review the interaction."
+      },
+      "whyItMatters": {
+        "es": "Puedo comprobar la experiencia real del navegador sin compartir cookies de producción ni hacer público el trabajo en curso.",
+        "en": "I can check the browser experience without sharing production cookies or exposing work in progress."
+      },
+      "activeNodeIds": [
+        "access",
+        "workspace",
+        "preview"
+      ],
+      "activeEdgeIds": [
+        "serve",
+        "route"
+      ],
+      "focusNodeId": "preview"
+    },
+    {
+      "id": "inspect",
+      "order": 4,
+      "scenarioId": "e2e",
+      "title": {
+        "es": "Una segunda sesión revisa las pruebas",
+        "en": "A fresh session reviews the evidence"
+      },
+      "actor": "agent",
+      "summary": {
+        "es": "El cambio llega a una PR. Otro modelo recibe el diff depurado, los resultados de CI y la evidencia de uso para buscar riesgos concretos.",
+        "en": "The change goes into a pull request. A second model receives the sanitized diff, CI results and evidence from user flows to assess concrete risks."
+      },
+      "whyItMatters": {
+        "es": "La revisión puede cuestionar las decisiones del autor y señalar la prueba que detectaría una regresión.",
+        "en": "The reviewer can challenge the author’s decisions and identify the test that would catch a regression."
+      },
+      "activeNodeIds": [
+        "workspace",
+        "preview",
+        "pr",
+        "review"
+      ],
+      "activeEdgeIds": [
+        "submit",
+        "package",
+        "qa",
+        "checks"
+      ],
+      "focusNodeId": "review"
+    },
+    {
+      "id": "merge",
+      "order": 5,
+      "scenarioId": "e2e",
+      "title": {
+        "es": "Decido qué se integra",
+        "en": "I decide what gets merged"
+      },
+      "actor": "human",
+      "summary": {
+        "es": "Reviso la evidencia y compruebo que los bloqueos estén resueltos. Tras el squash, identifico el commit que ha quedado en la rama protegida.",
+        "en": "I review the evidence and check that blockers are resolved. After the squash merge, I identify the commit on the protected branch."
+      },
+      "whyItMatters": {
+        "es": "El commit integrado proporciona un origen concreto para una futura publicación. El servicio sigue atendiendo la versión anterior.",
+        "en": "The merged commit gives a future release a precise source. The service continues to run its previous version."
+      },
+      "activeNodeIds": [
+        "pr",
+        "review",
+        "main"
+      ],
+      "activeEdgeIds": [
+        "checks",
+        "accept"
+      ],
+      "focusNodeId": "main"
+    },
+    {
+      "id": "compare",
+      "order": 6,
+      "scenarioId": "security",
+      "title": {
+        "es": "Consulto qué versión está activa",
+        "en": "I check which version is live"
+      },
+      "actor": "human",
+      "summary": {
+        "es": "Entro en Kadvora Forge con identidad y certificado de cliente. Comparo el origen permitido con la revisión activa y compruebo la vigencia de los datos.",
+        "en": "I sign in to Kadvora Forge with my identity and a client certificate. I compare the allowed source with the active revision and check data freshness."
+      },
+      "whyItMatters": {
+        "es": "Puedo investigar qué cambiaría antes de publicar, desde un panel que carece de permisos de despliegue.",
+        "en": "I can investigate what would change before a release from a dashboard that has no release permissions."
+      },
+      "activeNodeIds": [
+        "owner",
+        "main",
+        "forge"
+      ],
+      "activeEdgeIds": [
+        "private",
+        "source"
+      ],
+      "focusNodeId": "forge"
+    },
+    {
+      "id": "propose",
+      "order": 7,
+      "scenarioId": "release",
+      "title": {
+        "es": "Confirmo una propuesta con caducidad",
+        "en": "I confirm a time-limited proposal"
+      },
+      "actor": "human",
+      "summary": {
+        "es": "Reviso el prechequeo, la política propuesta y el coste estimado. Al confirmar, Forge verifica la huella y guarda una propuesta inmutable válida hasta 24 horas.",
+        "en": "I review preflight checks, the proposed policy and estimated cost. On confirmation, Forge verifies the fingerprint and saves an immutable proposal valid for up to 24 hours."
+      },
+      "whyItMatters": {
+        "es": "Un reintento idéntico recupera el registro vigente. Cambiar la intención exige revisar de nuevo los datos.",
+        "en": "An identical retry retrieves the current record. Changing the intent requires another review."
+      },
+      "activeNodeIds": [
+        "forge",
+        "proposal"
+      ],
+      "activeEdgeIds": [
+        "confirm"
+      ],
+      "focusNodeId": "proposal"
+    },
+    {
+      "id": "authorize",
+      "order": 8,
+      "scenarioId": "release",
+      "title": {
+        "es": "Autorizo la ejecución por separado",
+        "en": "I authorize the run separately"
+      },
+      "actor": "human",
+      "summary": {
+        "es": "Con la propuesta como referencia, compruebo el commit, la política aprobada y el destino. Inicio manualmente el flujo correspondiente en GitHub Actions.",
+        "en": "Using the proposal as a reference, I check the commit, approved policy and target. I manually start the appropriate workflow in GitHub Actions."
+      },
+      "whyItMatters": {
+        "es": "Guardar una intención y ejercer permisos de publicación son decisiones distintas. El flujo vuelve a validar el origen.",
+        "en": "Recording an intent and exercising release permissions are separate decisions. The workflow revalidates the source."
+      },
+      "activeNodeIds": [
+        "main",
+        "proposal",
+        "dispatch"
+      ],
+      "activeEdgeIds": [
+        "handoff",
+        "select"
+      ],
+      "focusNodeId": "dispatch"
+    },
+    {
+      "id": "deliver",
+      "order": 9,
+      "scenarioId": "release",
+      "title": {
+        "es": "Se verifica el artefacto que llega al destino",
+        "en": "The artifact is verified at the target"
+      },
+      "actor": "system",
+      "summary": {
+        "es": "Tras validar el contrato, el flujo construye sin credenciales de publicación. Cloud Run recibe una imagen por digest o Firebase Hosting recibe archivos verificados, según el perfil.",
+        "en": "After validating the contract, the workflow builds without publishing credentials. Depending on the profile, Cloud Run receives an image by digest or Firebase Hosting receives verified files."
+      },
+      "whyItMatters": {
+        "es": "La huella identifica la entrega exacta. Cuando el perfil lo admite, se puede probar una candidata antes de decidir si recibe tráfico.",
+        "en": "The digest identifies the exact release. Eligible profiles allow testing a candidate before deciding whether it should receive traffic."
+      },
+      "activeNodeIds": [
+        "dispatch",
+        "artifact",
+        "runtime"
+      ],
+      "activeEdgeIds": [
+        "build",
+        "image",
+        "site"
+      ],
+      "focusNodeId": "artifact"
+    },
+    {
+      "id": "observe",
+      "order": 10,
+      "scenarioId": "release",
+      "title": {
+        "es": "Compruebo el resultado y su coste",
+        "en": "I check the outcome and its cost"
+      },
+      "actor": "system",
+      "summary": {
+        "es": "El flujo registra el intento. En Forge consulto el historial, el tráfico y las métricas disponibles. Comparo el consumo diario con la factura mensual cuando llegan los datos.",
+        "en": "The workflow records the attempt. In Forge I review history, traffic and available metrics. I compare daily usage with the monthly bill as data arrives."
+      },
+      "whyItMatters": {
+        "es": "Puedo distinguir una ejecución terminada de una versión que ya atiende peticiones y separar el coste estimado del facturado.",
+        "en": "I can distinguish a finished run from a version that is serving requests and separate estimated cost from billed cost."
+      },
+      "activeNodeIds": [
+        "dispatch",
+        "runtime",
+        "evidence",
+        "forge"
+      ],
+      "activeEdgeIds": [
+        "history",
+        "measure",
+        "read"
+      ],
+      "focusNodeId": "evidence"
+    }
+  ]
+}

@@ -63,6 +63,7 @@
   html {
     background-color: var(--bg);
     color: var(--fg);
+    accent-color: var(--accent);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
@@ -286,7 +287,32 @@ button:not(:disabled) { cursor: pointer; }
   color: var(--fg);
   box-shadow: var(--shadow-floating);
 }
-html:has(dialog[open]) .assistant-float { visibility: hidden; }
+html:has(dialog[open]) .assistant-float,
+html[data-workflow-modal-open] .assistant-float {
+  visibility: hidden;
+}
+
+.workflow-stage-plane {
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 45%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes workflow-dash-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.workflow-edge-pulse {
+  animation: workflow-dash-flow 1.35s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-edge-pulse {
+    animation: none;
+    display: none;
+  }
+}
 .assistant-panel {
   position: absolute;
   bottom: calc(100% + 12px);

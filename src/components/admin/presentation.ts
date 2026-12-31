@@ -42,6 +42,7 @@ export const FIELD_LABELS: Record<keyof Omit<AdminSettings, 'version'>, string> 
   jobs: 'Disponibilidad laboral',
   freelance: 'Disponibilidad proyectos',
   chat: 'Estado del asistente',
+  workflow: 'Flujo de ingeniería E2E',
   budget: 'Presupuesto',
   perMinute: 'Límite por minuto',
   perDay: 'Límite diario',
@@ -144,6 +145,7 @@ export function metricLabel(key: 'links' | 'routes', value: string, projects: Ad
   const [language, page] = value.split('/');
   const pages: Record<string, string> = {
     home: 'Inicio',
+    workflow: 'Flujo E2E',
     projects: 'Proyectos',
     legal: 'Aviso legal',
     privacy: 'Privacidad',
@@ -257,6 +259,7 @@ export function getDirtyFields(
   if (draft.jobs !== saved.jobs) dirty.push('jobs');
   if (draft.freelance !== saved.freelance) dirty.push('freelance');
   if (draft.chat !== saved.chat) dirty.push('chat');
+  if (draft.workflow !== saved.workflow) dirty.push('workflow');
   if (draft.budget !== saved.budget) dirty.push('budget');
   if (draft.perMinute !== saved.perMinute) dirty.push('perMinute');
   if (draft.perDay !== saved.perDay) dirty.push('perDay');

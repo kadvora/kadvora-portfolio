@@ -81,7 +81,8 @@ try {
     );
   const initial = (await state()).settings;
   assert.equal(initial.version, 0);
-  assert.equal(initial.order[2], 'kadvora-portfolio');
+  assert.deepEqual(initial.order, ['locksonar', 'kadvora-portfolio']);
+  assert.equal(initial.workflow, true);
   assert(!initial.hidden.includes('kadvora-portfolio'));
   const project = page.getByRole('article', { name: 'LockSonar' });
   await project.waitFor();
@@ -93,6 +94,11 @@ try {
   assert.equal(await project.getByRole('link').count(), 2);
   assert.equal(await project.getByRole('button', { name: 'Desglose' }).getAttribute('aria-expanded'), 'false');
   await page.getByLabel('Mostrar LockSonar en el sitio público').click();
+  await page.locator('.adm-sidebar button').filter({ hasText: 'Portfolio y contactos' }).click();
+  const workflow = page.getByRole('switch', { name: 'Flujo de ingeniería E2E' });
+  assert.equal(await workflow.getAttribute('aria-checked'), 'true');
+  await workflow.click();
+  assert.equal(await workflow.getAttribute('aria-checked'), 'false');
   const done = page.waitForResponse(
     (r) => r.url().endsWith('/api/admin') && r.request().method() === 'POST',
   );
@@ -100,18 +106,22 @@ try {
   assert.equal((await done).status(), 200);
   const visible = (await state()).settings;
   assert.deepEqual(visible.hidden, ['locksonar']);
+  assert.equal(visible.workflow, false);
   for (const path of [
     '/es/',
     '/en/',
     '/es/projects/',
-    '/en/projects/kadvora-project-manager/',
+    '/en/projects/kadvora-portfolio/',
     '/sitemap.xml',
   ]) {
     const r = await request.get(url + path);
     assert.equal(r.status(), 200, path);
-    if (/locksonar/i.test(await r.text())) throw new Error('Hidden project present at ' + path);
+    if (/locksonar|Kadvora Forge|#workflow|id="workflow"|\/(?:es|en)\/workflow\//i.test(await r.text()))
+      throw new Error('Hidden content present at ' + path);
   }
   for (const path of [
+    '/es/workflow/',
+    '/en/workflow/',
     '/es/projects/locksonar/',
     '/en/projects/locksonar/',
     '/images/projects/locksonar/dashboard.png',
@@ -169,7 +179,7 @@ try {
   for (const lang of ['es', 'en']) {
     const html = await (await request.get(url + '/' + lang + '/')).text();
     assert(html.includes('sample@example.org'));
-    assert(!/locksonar|kadvora.project.manager|id="projects"/i.test(html));
+    assert(!/locksonar|id="projects"/i.test(html));
     // Astro dev styles include the checkout directory, which shares this project's slug.
     const path = '/' + lang + '/projects/kadvora-portfolio/';
     assert(!html.includes(path));
@@ -180,9 +190,19 @@ try {
   assert.equal((await request.get(url + '/images/projects/kadvora-portfolio/home.png')).status(), 404);
   await post({ action: 'restore', version: 0, current: 2 });
   assert.equal((await request.get(url + '/es/projects/locksonar/')).status(), 200);
+  assert.equal((await state()).settings.workflow, true);
+  const sitemap = await (await request.get(url + '/sitemap.xml')).text();
   for (const lang of ['es', 'en']) {
     const home = await (await request.get(url + '/' + lang + '/')).text();
-    assert(home.includes('data-layout="carousel"'));
+    assert(home.includes('data-layout="pair"'));
+    const workflowPath = '/' + lang + '/workflow/';
+    assert(sitemap.includes(workflowPath));
+    assert(home.includes(workflowPath), 'Missing public link to ' + workflowPath);
+    const release = await request.get(url + workflowPath + '?scenario=release', {
+      headers: { 'Sec-Fetch-Dest': 'document', 'User-Agent': 'Portfolio QA' },
+    });
+    assert.equal(release.status(), 200, workflowPath);
+    assert.equal((await state()).metrics.routes[lang + '/workflow'], 1);
     const path = '/' + lang + '/projects/kadvora-portfolio/';
     assert(home.includes(path));
     const pageResponse = await request.get(url + path);
@@ -191,6 +211,7 @@ try {
     assert(article.includes('href="https://github.com/kadvora/kadvora-portfolio"'));
     assert(article.includes('/images/projects/kadvora-portfolio/home.png'));
   }
+  console.log('Bilingual workflow links, restore and aggregate page views OK');
   assert.equal((await state()).settings.chat, true);
   await post({ action: 'save', settings: { ...(await state()).settings, perMinute: 25 } });
   const visitorContext = await browser.newContext({

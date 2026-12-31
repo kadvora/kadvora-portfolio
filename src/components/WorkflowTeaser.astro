@@ -1,0 +1,122 @@
+---
+import { ArrowRight, Cloud, Compass, GitPullRequest, Monitor, ShieldCheck } from 'lucide-react';
+import { getDictionary } from '@/i18n';
+import { getWorkflowData } from '@/lib/workflow/schema';
+import type { ActiveLocale } from '@/lib/schemas/content';
+
+interface Props {
+  locale: ActiveLocale;
+}
+
+const { locale } = Astro.props;
+const copy = getDictionary(locale).workflow;
+const workflow = getWorkflowData();
+
+const zoneIcons = {
+  Compass,
+  Monitor,
+  GitPullRequest,
+  ShieldCheck,
+  Cloud,
+} as const;
+---
+
+<section id="workflow" class="border-t border-[var(--border)] bg-[var(--bg)]">
+  <div class="page-width py-14 sm:py-20">
+    <div class="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+      <div>
+        <p class="font-mono text-xs font-semibold tracking-wider text-[var(--accent-text)] uppercase">
+          {copy.eyebrow}
+        </p>
+        <h2 class="section-title mt-2.5">{copy.teaserHeading}</h2>
+        <p class="mt-4 max-w-[60ch] text-base leading-relaxed text-[var(--fg-muted)]">
+          {copy.teaserLead}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 lg:justify-end">
+        <a
+          href={`/${locale}/workflow/`}
+          class="btn-accent inline-flex min-h-12 items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+        >
+          {copy.primaryCta}
+          <ArrowRight size={17} aria-hidden="true" />
+        </a>
+        <a
+          href={`/${locale}/workflow/?scenario=release`}
+          class="btn-secondary inline-flex min-h-12 items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+        >
+          {copy.technicalCta}
+        </a>
+      </div>
+    </div>
+
+    {/* 5-zone schematic strip (pure HTML/CSS, zero client JS hydrated on homepage) */}
+    <ol
+      aria-label={workflow.meta.title[locale]}
+      class="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+    >
+      {workflow.zones.map((zone) => {
+        const Icon = zoneIcons[zone.icon as keyof typeof zoneIcons] ?? ShieldCheck;
+        const zoneNodes = workflow.nodes.filter((n) => n.zoneId === zone.id);
+        return (
+          <li
+            data-reading-anchor
+            class="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-[var(--accent-text)]">
+                  {String(zone.order).padStart(2, '0')}
+                </span>
+                <Icon size={16} aria-hidden="true" className="text-[var(--fg-muted)]" />
+              </div>
+              <h3 class="mt-2 font-display text-base font-bold text-[var(--fg)]">
+                {zone.label[locale]}
+              </h3>
+              <p class="mt-0.5 text-xs text-[var(--fg-muted)]">{zone.meta[locale]}</p>
+            </div>
+            <ul class="mt-3 flex flex-wrap gap-1 border-t border-[var(--border)] pt-3">
+              {zoneNodes.map((node) => (
+                <li class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                  {node.title[locale]}
+                </li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+
+    {/* 3 trust planes summary */}
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {copy.planes.map((plane) => (
+        <article
+          data-reading-anchor
+          class="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+        >
+          <h3 class="font-display text-lg font-bold text-[var(--fg)]">{plane.title}</h3>
+          <dl class="space-y-2 text-sm">
+            <div>
+              <dt class="font-mono text-[11px] font-semibold text-[var(--accent-text)] uppercase">
+                {copy.planeCanLabel}
+              </dt>
+              <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.can}</dd>
+            </div>
+            <div>
+              <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
+                {copy.planeOutLabel}
+              </dt>
+              <dd class="mt-0.5 leading-relaxed text-[var(--fg-muted)]">{plane.out}</dd>
+            </div>
+            <div>
+              <dt class="font-mono text-[11px] font-semibold text-[var(--fg-muted)] uppercase">
+                {copy.planeEvidenceLabel}
+              </dt>
+              <dd class="mt-0.5 leading-relaxed text-[var(--fg)]">{plane.evidence}</dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,7 +1,7 @@
 import { catalogGroups, catalogPath } from '@/lib/content/catalog';
 import type { APIRoute } from 'astro';
 import { ACTIVE_LOCALES } from '@/i18n';
-import { getProjects } from '@/lib/content/loader';
+import { getProjects, isWorkflowVisible } from '@/lib/content/loader';
 
 export const prerender = false;
 
@@ -11,6 +11,7 @@ export const GET: APIRoute = ({ site }) => {
     '',
     'legal/',
     'privacy/',
+    ...(isWorkflowVisible() ? ['workflow/'] : []),
     ...catalogGroups(projects).flatMap(({ filter, pages }) =>
       pages.map(({ page }) => catalogPath(page, filter)),
     ),

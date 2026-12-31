@@ -5,6 +5,7 @@
     "projectTitleSuffix": "A project by Alberto Brunet Llinas"
   },
   "nav": {
+    "workflow": "How I work",
     "projects": "Projects",
     "focus": "Experience",
     "education": "Education",
@@ -27,7 +28,7 @@
     "profiles": "Professional profiles"
   },
   "projects": {
-    "heading": "Published projects",
+    "heading": "Projects",
     "caseStudyCta": "How I built it",
     "liveDemoCta": "Try the demo",
     "repoCta": "GitHub repository",
@@ -77,7 +78,112 @@
     "areas": "What I work on",
     "present": "Present",
     "personal": "Personal projects and infrastructure",
-    "more": "More automation examples"
+    "more": "More automation examples",
+    "workflowLink": "Explore the E2E engineering workflow"
+  },
+  "workflow": {
+    "metaTitle": "E2E Engineering Workflow with Kadvora Forge · Alberto Brunet Llinas",
+    "metaDescription": "How Alberto Brunet Llinas works with AI agents, scopes permissions, reviews changes and authorizes production releases with Kadvora Forge.",
+    "eyebrow": "How I work with AI agents",
+    "teaserHeading": "What happens between a passing test and a live release?",
+    "teaserLead": "Follow a version from the first sketch to the revision serving traffic. Open any arrow in the interactive simulator to see what crosses that boundary, who authorizes it and what evidence remains.",
+    "primaryCta": "Walk through the workflow",
+    "technicalCta": "See how a release is verified",
+    "backToHome": "Back to portfolio",
+    "notice": "Simulation using public information. Actions only change the view.",
+    "startWalkthrough": "Walk through the workflow",
+    "exploreMap": "Explore the map",
+    "scenarioLabel": "Simulator scenario",
+    "viewLabel": "View mode",
+    "mapView": "Map",
+    "walkthroughView": "Walkthrough",
+    "expandMap": "Expand map",
+    "collapseMap": "Exit expanded view",
+    "showInspector": "Show inspector",
+    "hideInspector": "Hide inspector",
+    "inspectorTitle": "Inspector",
+    "closeInspector": "Close details",
+    "backToStep": "Back to step",
+    "stepOf": "Step {current} of {total}",
+    "whyItMatters": "Why it matters",
+    "whatItProtects": "What it protects",
+    "activeNodesHeading": "Active pieces in this step",
+    "activeEdgesHeading": "Boundaries and transitions in this step",
+    "incomingHeading": "Visible inputs",
+    "outgoingHeading": "Visible outputs",
+    "relatedStepsHeading": "Related steps",
+    "endpointsHeading": "Connection endpoints",
+    "fromLabel": "From",
+    "toLabel": "To",
+    "alternativeBranchLabel": "Depending on the app profile",
+    "allElementsHeading": "Browse all visible nodes and arrows",
+    "allNodesHeading": "Visible nodes",
+    "allEdgesHeading": "Visible connections",
+    "viewDetails": "View details",
+    "stepIndexLabel": "Step index",
+    "restart": "Restart",
+    "previous": "Previous",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fitView": "Fit view",
+    "resetZoom": "Reset zoom",
+    "legendLabel": "Connection legend",
+    "panHint": "Drag background to pan · + / − / 0",
+    "closingQuestion": "Where in your process is it hardest to check what happened?",
+    "exploreAnother": "Explore another scenario",
+    "linearReadingFallback": "Linear walkthrough (no JavaScript)",
+    "keyboardHelp": "Shortcuts while focused in the simulator: ← / → previous or next step, Space play/pause, Esc close details or pause, + / − / 0 map camera.",
+    "actors": {
+      "human": "Human",
+      "agent": "Agent",
+      "system": "System"
+    },
+    "edgeKinds": {
+      "automated": "Automated",
+      "human-gate": "Human approval",
+      "isolation-boundary": "Isolation boundary"
+    },
+    "edgeKindHints": {
+      "automated": "Reproducible automated step. Starting it may depend on an earlier human decision.",
+      "human-gate": "Explicit authority handoff requiring independent human review and decision.",
+      "isolation-boundary": "Security boundary defining what data or access crosses and what permissions stay on the other side."
+    },
+    "planesHeading": "Three trust planes",
+    "planesIntro": "Separating where code is written, where products are observed and who can release lets me delegate implementation without granting production access.",
+    "planeCanLabel": "What it can do",
+    "planeOutLabel": "What stays out",
+    "planeEvidenceLabel": "Verifiable evidence",
+    "planes": [
+      {
+        "title": "1 · Isolated development",
+        "can": "Prepare code, tests, a private HTTPS preview and a PR in approved repositories.",
+        "out": "Hypervisor administration, infrastructure credentials and production releases.",
+        "evidence": "Short-lived branch, diff, CI checks, browser QA and independent review."
+      },
+      {
+        "title": "2 · Observability and preparation (Forge)",
+        "can": "Read inventory, revisions, activity and costs 24/7. Record an immutable 24 h proposal.",
+        "out": "Writing to infrastructure repos, altering run history or triggering releases.",
+        "evidence": "Data source and freshness, preflight fingerprint and run correlation."
+      },
+      {
+        "title": "3 · Manual immutable release",
+        "can": "The owner picks the full commit and starts the authorized workflow that checks policy and delivers the artifact.",
+        "out": "Application code never grants itself permissions, public exposure or self-approval.",
+        "evidence": "Full commit SHA, validated plan, resolved SHA-256 digest, serving revision and traffic split."
+      }
+    ],
+    "identifiersNote": "The commit answers “which code did I choose?”. The SHA-256 digest answers “what was built?”. The revision and traffic split answer “what are users running?”.",
+    "evidenceHeading": "Verifiable public evidence",
+    "evidenceIntro": "Kadvora Forge and production infrastructure remain private; this simulator runs solely on local public data. You can inspect related open-source work here:",
+    "templateLabel": "Starter template (kadvora-template-public)",
+    "templateNote": "Documents repository bootstrap rules, licensing and hygiene — never the private Forge code.",
+    "simulatorCodeLabel": "Simulator source code (kadvora-portfolio)",
+    "simulatorCodeNote": "Public implementation of the Zod schema, layout engine, tests and React components powering this walkthrough.",
+    "portfolioCaseLink": "Read the Kadvora Portfolio case study"
   },
   "background": {
     "educationSubheading": "Education",

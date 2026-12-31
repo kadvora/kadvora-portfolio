@@ -23,6 +23,7 @@ export const settingsSchema = z
     jobs: z.boolean(),
     freelance: z.boolean(),
     chat: z.boolean(),
+    workflow: z.boolean(),
     budget: z.number().min(0).max(100),
     perMinute: z.number().int().min(1).max(60),
     perDay: z.number().int().min(1).max(1000),
@@ -35,7 +36,7 @@ export const settingsSchema = z
   .refine((s) => s.perMinute <= s.perDay && s.hidden.every((slug) => s.order.includes(slug)));
 export type Settings = z.infer<typeof settingsSchema>;
 const ids = catalog.map((p) => p.slug);
-const releases = new Set(['locksonar', 'kadvora-project-manager', 'kadvora-portfolio']);
+const releases = new Set(['locksonar', 'kadvora-portfolio']);
 const { email, personalGithub, github: organization, linkedin } = baseProfile.links;
 export function defaultSettings(): Settings {
   return {
@@ -47,6 +48,7 @@ export function defaultSettings(): Settings {
     jobs: true,
     freelance: true,
     chat: true,
+    workflow: true,
     budget: 1,
     perMinute: 8,
     perDay: 40,
@@ -57,19 +59,34 @@ export function defaultSettings(): Settings {
   };
 }
 export function unavailableSettings(): Settings {
-  return { ...defaultSettings(), jobs: false, freelance: false, chat: false, hidden: [...ids] };
+  return {
+    ...defaultSettings(),
+    jobs: false,
+    freelance: false,
+    chat: false,
+    workflow: false,
+    hidden: [...ids],
+  };
 }
 
 export class Conflict extends Error {}
 type Revision = { settings: Settings; at: number; actor: string; action: string; detail: string };
 const key = 'settings';
-function mergeCatalog(saved?: Settings): Settings {
-  if (!saved) return defaultSettings();
+function hasVisibleProject({ order, hidden }: Pick<Settings, 'order' | 'hidden'>) {
+  return order.some((id) => !hidden.includes(id));
+}
+function mergeCatalog(saved?: unknown): Settings {
+  if (saved === undefined) return defaultSettings();
+  // Only stored revisions may omit this switch. Check visibility before appending releases.
+  if (saved && typeof saved === 'object' && !('workflow' in saved)) {
+    const selection = z.object({ order: slugs, hidden: slugs }).parse(saved);
+    saved = { ...saved, workflow: hasVisibleProject(selection) };
+  }
   const valid = settingsSchema.parse(saved);
   const added = ids.filter((id) => !valid.order.includes(id));
   // Keep a deliberately empty portfolio empty. Otherwise append only explicitly
   // released projects to the public list and retain every saved visibility choice.
-  const showingProjects = valid.order.some((id) => ids.includes(id) && !valid.hidden.includes(id));
+  const showingProjects = hasVisibleProject(valid);
   return {
     ...valid,
     order: [...valid.order.filter((id) => ids.includes(id)), ...added],
@@ -126,7 +143,8 @@ export async function saveSettings(
     };
     return [entry, ...history].slice(0, 40);
   });
-  return result[0].settings;
+  // A no-op keeps the original history intact, including any pre-workflow revision.
+  return mergeCatalog(result[0].settings);
 }
 export async function history() {
   const rows = (await getKV().get<Revision[]>(key)) ?? [];

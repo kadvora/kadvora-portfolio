@@ -83,16 +83,15 @@ pillars:
       es: Automatización e IA
       en: Automation and AI
     summary:
-      es: Cada vez que reaparecía una incidencia conocida, repetíamos la misma investigación. Automaticé el análisis de los registros para que el informe indicara qué había fallado, cómo comprobarlo y a qué equipo avisar.
-      en: Every time a familiar incident came back, we repeated the same investigation. I automated the log analysis so the team received a report with the cause, the evidence and who to contact.
+      es: Automatizo tareas repetitivas y trabajo con agentes de IA para desarrollar y probar aplicaciones. Defino qué deben comprobar y reviso las decisiones que afectan a producción.
+      en: I automate repetitive work and use AI agents to build and test applications. I define what they should check and review decisions that affect production.
     example:
       title:
-        es: Cómo trabajo con agentes de IA
-        en: How I work with AI agents
+        es: ¿Quién decide qué se publica?
+        en: Who decides what goes live?
       detail:
-        es: Defino el problema y preparo un plan con los agentes. Les delego parte del desarrollo y de las pruebas. Antes de aceptar los cambios, compruebo que la solución funciona, reviso el diseño y evalúo el rendimiento y la seguridad.
-        en: I define the problem and plan the work with AI agents. I delegate parts of development and testing. Before accepting changes, I check that the solution works, review the design and assess performance and security.
-    project: kadvora-project-manager
+        es: Un agente puede proponer un cambio y preparar pruebas. Yo reviso el resultado, comparo versiones y autorizo la publicación por separado.
+        en: An agent can propose a change and prepare tests. I review the result, compare versions and authorize the release separately.
 automations:
   - title:
       es: Detección temprana de incidencias
@@ -164,8 +163,8 @@ chatbotTechnicalContext:
     es: Alberto ha automatizado el análisis de errores recurrentes, las alertas de incidencias, el diagnóstico de picos de CPU y la revisión de parches en Magento y Drupal. También ha creado herramientas que activan acciones al detectar palabras clave en un directo.
     en: Alberto has automated recurring error analysis, incident alerts, CPU spike diagnostics and patch checks for Magento and Drupal. He’s also built tools that trigger actions when a keyword comes up in a live stream.
   workflow:
-    es: Alberto parte de problemas que conoce de primera mano. En LockSonar, él planteó la idea y trabajó con agentes de IA en la investigación, el análisis y el desarrollo. Quería comprobar qué parches necesitaba una tienda Magento y compartir la herramienta con otras personas que tuvieran la misma duda.
-    en: Alberto starts with problems he’s encountered himself. He came up with the idea for LockSonar and worked with AI agents on research, analysis and development. He wanted to check which patches a Magento store needed and share the tool with others facing the same question.
+    es: Alberto concreta la tarea y acuerda cómo probarla. En LockSonar trabajó con agentes para comprobar parches de Magento. Revisa el resultado y decide qué integrar.
+    en: Alberto defines the task and how to test it. On LockSonar he worked with agents to check Magento patches. He reviews the result and decides what to merge.
   incidents:
     es: Una solución temporal podía resolver el problema de un usuario y dejar abierta la causa. Cuando volvía a ocurrir, el equipo repetía la investigación. Alberto automatizó la revisión de los registros para reconocer los casos conocidos y preparar un informe con la causa, las pruebas y el equipo de destino. El equipo seguía encargándose de escalar la incidencia.
     en: A workaround could help one user while leaving the underlying problem unresolved. Each recurrence meant repeating the investigation. Alberto automated the log review to identify known cases and prepare a report with the cause, the evidence and the team to contact. The team still handled the escalation.
@@ -192,8 +191,8 @@ chatbotTechnicalContext:
       es: Alberto consulta antecedentes y sitúa el inicio del fallo. Contrasta los registros y las métricas de New Relic con cambios de código o configuración. Con las trazas de Apigee sigue las peticiones para identificar dónde se produce el error.
       en: Alberto checks for past incidents and pinpoints when the failure started. He compares logs and New Relic metrics with code and configuration changes, then uses Apigee traces to see where a request failed.
     delivery:
-      es: Tiene experiencia con Git, revisión de código, pruebas y CI/CD. Cuando prepara un parche, lo valida en un entorno de pruebas, documenta las evidencias y comprueba las funciones principales antes de preparar el despliegue. Si interviene otro equipo, coordina la resolución con él.
-      en: He has experience with Git, code review, testing and CI/CD. He validates patches in a test environment, documents the results and checks core functionality before preparing a release. He coordinates with other teams when needed.
+      es: Tras revisar la PR, Alberto elige el commit e inicia la publicación por separado. Comprueba la huella del artefacto y qué versión recibe tráfico.
+      en: After reviewing the pull request, Alberto selects the commit and starts the release separately. He checks the artifact digest and which version serves traffic.
     automationDesign:
       es: Alberto ha automatizado el análisis de registros y la generación de informes de incidencias. Utiliza n8n o desarrolla soluciones a medida con Python. Ha trabajado con procesamiento asíncrono, colas, tareas programadas, reintentos y recuperación ante errores. Los flujos internos de su trabajo son confidenciales.
       en: Alberto has automated log analysis and incident reporting. He uses n8n or builds custom solutions in Python. He’s worked with asynchronous processing, queues, scheduled jobs, retries and error recovery. Internal workflows are confidential.
@@ -201,17 +200,17 @@ chatbotTechnicalContext:
       es: Alberto trabaja con Docker y Kubernetes. Prepara entornos mediante Dockerfiles y Docker Compose y utiliza contenedores para desplegar aplicaciones.
       en: Alberto works with Docker and Kubernetes. He sets up environments with Dockerfiles and Docker Compose and uses containers to deploy applications.
     cloud:
-      es: Alberto utiliza Google Cloud en proyectos personales. Ha explorado despliegues con Cloud Run y Cloud SQL, analítica con BigQuery y Looker Studio y asistentes con Vertex AI.
-      en: Alberto uses Google Cloud for personal projects. He’s explored deployment with Cloud Run and Cloud SQL, analytics with BigQuery and Looker Studio, and assistants with Vertex AI.
+      es: En sus proyectos, Alberto usa Cloud Run y consulta revisiones y costes en Kadvora Forge. El panel prepara propuestas. Solo el responsable puede iniciar la publicación.
+      en: For his own projects, Alberto uses Cloud Run and checks revisions and costs in Kadvora Forge. The dashboard prepares proposals. Only the owner can start a release.
     lab:
-      es: En su laboratorio doméstico, Alberto ha configurado un servidor con Proxmox, entornos Linux para desarrollo y alojamiento de aplicaciones y servicios como AdGuard y WireGuard.
-      en: In his home lab, Alberto set up a Proxmox server, Linux environments for development and self-hosting, and services such as AdGuard and WireGuard.
+      es: Alberto usa Proxmox VE, Linux y WireGuard para desarrollar y revisar cambios en privado. La infraestructura se administra desde fuera del entorno de desarrollo.
+      en: Alberto uses Proxmox VE, Linux and WireGuard to develop and review changes privately. Infrastructure is managed from outside the development environment.
     agents:
-      es: Alberto define el objetivo y prepara un plan con los agentes. Les delega tareas de implementación, configuración y pruebas. Antes de aceptar los cambios, comprueba el funcionamiento, revisa el diseño y evalúa el rendimiento y la seguridad. Ha trabajado con Codex, Antigravity, Claude y OpenCode, entre otras herramientas.
-      en: Alberto sets the goal and plans the work with AI agents. He delegates implementation, setup and testing. Before accepting changes, he checks functionality, reviews the design and assesses performance and security. He’s used Codex, Antigravity, Claude and OpenCode, among other tools.
+      es: Los agentes trabajan en un entorno aislado. Alberto comprueba la vista previa en escritorio y móvil y pide una revisión independiente del cambio.
+      en: Agents work in an isolated environment. Alberto checks the preview on desktop and mobile and requests an independent review of the change.
     aiApps:
-      es: Este asistente responde con información del portfolio. Puede identificar el tema de la pregunta mediante una API de IA o con reglas locales. Alberto también ha usado modelos locales para procesar audio y ha trabajado con MCP en Kadvora Project Manager.
-      en: This assistant answers from the portfolio. It can identify a question’s topic using an AI API or local rules. Alberto has also used local models to process audio and worked with MCP in Kadvora Project Manager.
+      es: El asistente clasifica la pregunta y el servidor elige una respuesta aprobada en el idioma de la página. Alberto también ha usado modelos locales para procesar audio.
+      en: The assistant classifies the question and the server selects an approved answer in the page language. Alberto has also used local models to process audio.
   primaryFocus:
     - Magento 2 / Mage-OS / Adobe Commerce
     - Production operations, New Relic, incident reporting and log analysis
@@ -221,7 +220,7 @@ chatbotTechnicalContext:
     - PHP 8.1–8.5 & Composer
     - JavaScript, Knockout.js, TypeScript & React
     - Laravel & Symfony
-    - Astro 5 & Tailwind CSS
+    - Astro 7 & Tailwind CSS
     - Python & Bash/Shell scripting
     - Rust (exploratory/automation tools)
     - SQL / MariaDB / PostgreSQL
