@@ -10,10 +10,13 @@ export interface Size { width: number; height: number }
 export interface Rect extends Point, Size {}
 export interface LayoutZone extends WorkflowZone, Rect { row: number }
 export interface LayoutNode extends WorkflowNode, Rect { row: number; col: number }
+export type EdgeLabelPlacement = 'above' | 'below' | 'right' | 'left';
 export interface LayoutEdge extends WorkflowEdge {
   points: Point[];
   path: string;
   labelPoint: Point;
+  labelAngle: number;
+  labelPlacement: EdgeLabelPlacement;
   arrowTip: Point;
   /** Degrees in SVG coordinates, relative to a right-facing arrow. */
   arrowAngle: number;
@@ -55,6 +58,8 @@ function routeEdge(edge: WorkflowEdge, from: LayoutNode, to: LayoutNode): Layout
   const y2 = centerY(to);
   let points: Point[];
   let labelPoint: Point;
+  let labelAngle: number;
+  let labelPlacement: EdgeLabelPlacement;
   if (edge.id === 'private') {
     // The label sits in a row gap, clear of the header column even in the compact tour.
     const lane = 48;
@@ -64,11 +69,15 @@ function routeEdge(edge: WorkflowEdge, from: LayoutNode, to: LayoutNode): Layout
       { x: lane, y: upper }, { x: lane, y: lower }, { x: x2 - 84, y: lower },
       { x: x2 - 84, y: to.y - TIP_GAP }];
     labelPoint = { x: (lane + x2 - 84) / 2, y: lower };
+    labelAngle = 0;
+    labelPlacement = 'above';
   } else if (edge.id === 'route') {
     const lane = from.y - 17;
     points = [{ x: x1 + 64, y: from.y }, { x: x1 + 64, y: lane },
       { x: x2 + 64, y: lane }, { x: x2 + 64, y: to.y - TIP_GAP }];
     labelPoint = { x: (x1 + x2) / 2 - 124, y: lane };
+    labelAngle = 0;
+    labelPlacement = 'above';
   } else if (from.row === to.row) {
     const direction = Math.sign(x2 - x1);
     const offset = edge.id === 'image' ? -19 : edge.id === 'site' ? 19 : 0;
@@ -76,12 +85,16 @@ function routeEdge(edge: WorkflowEdge, from: LayoutNode, to: LayoutNode): Layout
     points = [{ x: x1 + direction * from.width / 2, y },
       { x: x2 - direction * (to.width / 2 + TIP_GAP), y }];
     labelPoint = { x: (x1 + x2) / 2, y };
+    labelAngle = direction > 0 ? 0 : 180;
+    labelPlacement = edge.id === 'site' ? 'below' : 'above';
   } else if (from.col === to.col) {
     const direction = Math.sign(y2 - y1);
     const x = x1;
     points = [{ x, y: y1 + direction * from.height / 2 },
       { x, y: y2 - direction * (to.height / 2 + TIP_GAP) }];
     labelPoint = { x, y: (y1 + y2) / 2 };
+    labelAngle = direction > 0 ? 90 : -90;
+    labelPlacement = 'right';
   } else {
     // Separate shared ports (submit/package, qa/package, source/select, history/build/read).
     const startX = x1 - (['submit', 'source', 'history'].includes(edge.id) ? 76 : 0);
@@ -90,11 +103,22 @@ function routeEdge(edge: WorkflowEdge, from: LayoutNode, to: LayoutNode): Layout
     points = [{ x: startX, y: from.y + from.height }, { x: startX, y: lane },
       { x: endX, y: lane }, { x: endX, y: to.y - TIP_GAP }];
     labelPoint = { x: (startX + endX) / 2, y: lane };
+    labelAngle = endX >= startX ? 0 : 180;
+    labelPlacement = edge.id === 'rules' ? 'below' : 'above';
   }
   const arrowTip = points[points.length - 1];
   const prev = points[points.length - 2];
   const arrowAngle = Math.atan2(arrowTip.y - prev.y, arrowTip.x - prev.x) * 180 / Math.PI;
-  return { ...edge, points, path: roundedPath(points), labelPoint, arrowTip, arrowAngle };
+  return {
+    ...edge,
+    points,
+    path: roundedPath(points),
+    labelPoint,
+    labelAngle,
+    labelPlacement,
+    arrowTip,
+    arrowAngle,
+  };
 }
 
 /** Row and column indices are zero-based. Zone order retains its original one-based number. */

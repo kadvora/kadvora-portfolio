@@ -20,6 +20,8 @@ import {
   computeStepFocusCamera,
   resizeCamera,
   zoomCameraAtPoint,
+  type EdgeLabelPlacement,
+  type LayoutEdge,
   type ScenarioLayout,
   type Size,
   type WorkflowCamera,
@@ -50,6 +52,39 @@ interface Props {
 }
 
 const CAMERA_MARGIN = 20;
+
+interface EdgeVisualPalette {
+  stroke: string;
+  text: string;
+  glow: string;
+}
+
+function edgePalette(edge: LayoutEdge, activeOrder: number): EdgeVisualPalette {
+  if (edge.kind === 'human-gate') {
+    return activeOrder > 0
+      ? { stroke: 'var(--wf-human-alt)', text: 'var(--wf-human-alt-text)', glow: 'var(--wf-human-alt-glow)' }
+      : { stroke: 'var(--wf-human)', text: 'var(--wf-human-text)', glow: 'var(--wf-human-glow)' };
+  }
+  if (edge.kind === 'isolation-boundary') {
+    return activeOrder > 0
+      ? { stroke: 'var(--wf-boundary-alt)', text: 'var(--wf-boundary-alt-text)', glow: 'var(--wf-boundary-alt-glow)' }
+      : { stroke: 'var(--wf-boundary)', text: 'var(--wf-boundary-text)', glow: 'var(--wf-boundary-glow)' };
+  }
+  return { stroke: 'var(--wf-auto)', text: 'var(--wf-auto-text)', glow: 'var(--wf-auto-glow)' };
+}
+
+function labelTransform(placement: EdgeLabelPlacement): string {
+  switch (placement) {
+    case 'above':
+      return 'translate(-50%, calc(-100% - 7px))';
+    case 'below':
+      return 'translate(-50%, 7px)';
+    case 'right':
+      return 'translate(10px, -50%)';
+    case 'left':
+      return 'translate(calc(-100% - 10px), -50%)';
+  }
+}
 
 export function WorkflowCanvas({
   locale,
@@ -147,6 +182,20 @@ export function WorkflowCanvas({
   const activeNodeSet = useMemo(() => new Set(step.activeNodeIds), [step.activeNodeIds]);
   const activeEdgeSet = useMemo(() => new Set(step.activeEdgeIds), [step.activeEdgeIds]);
   const highlightEdgeSet = useMemo(() => new Set(scenario.highlightEdgeIds), [scenario.highlightEdgeIds]);
+
+  // Assign distinct companion hues when 2+ active edges of the same kind converge in one step
+  const activeSameKindOrder = useMemo(() => {
+    const counts = new Map<string, number>();
+    const order = new Map<string, number>();
+    for (const edgeId of step.activeEdgeIds) {
+      const e = layout.edges.find((item) => item.id === edgeId);
+      if (!e) continue;
+      const idx = counts.get(e.kind) ?? 0;
+      order.set(edgeId, idx);
+      counts.set(e.kind, idx + 1);
+    }
+    return order;
+  }, [step.activeEdgeIds, layout.edges]);
 
   // Cumulative journey trail from previous steps in this scenario
   const { visitedNodeSet, visitedEdgeSet } = useMemo(() => {
@@ -258,27 +307,27 @@ export function WorkflowCanvas({
           className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--fg-muted)]"
         >
           <span className="inline-flex items-center gap-1.5">
-            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" className="text-[var(--fg-muted)]">
-              <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2" />
+            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-auto)' }}>
+              <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2.2" />
               <polygon points="18,2 23,5 18,8" fill="currentColor" />
             </svg>
-            <span>{copy.edgeKinds.automated}</span>
+            <span className="font-medium" style={{ color: 'var(--wf-auto-text)' }}>{copy.edgeKinds.automated}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" className="text-[var(--accent-text)]">
-              <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" />
+            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-human)' }}>
+              <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2.2" strokeDasharray="4 3" />
               <polygon points="18,2 23,5 18,8" fill="currentColor" />
             </svg>
-            <UserRound size={12} aria-hidden={true} className="text-[var(--accent-text)]" />
-            <span>{copy.edgeKinds['human-gate']}</span>
+            <UserRound size={12} aria-hidden={true} style={{ color: 'var(--wf-human-text)' }} />
+            <span className="font-medium" style={{ color: 'var(--wf-human-text)' }}>{copy.edgeKinds['human-gate']}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" className="text-[var(--fg)]">
-              <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray="6 2 2 2" />
+            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-boundary)' }}>
+              <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 2 2 2" />
               <polygon points="18,2 23,5 18,8" fill="currentColor" />
             </svg>
-            <ShieldCheck size={12} aria-hidden={true} className="text-[var(--accent-text)]" />
-            <span>{copy.edgeKinds['isolation-boundary']}</span>
+            <ShieldCheck size={12} aria-hidden={true} style={{ color: 'var(--wf-boundary-text)' }} />
+            <span className="font-medium" style={{ color: 'var(--wf-boundary-text)' }}>{copy.edgeKinds['isolation-boundary']}</span>
           </span>
         </div>
 
@@ -535,31 +584,30 @@ export function WorkflowCanvas({
                 activeEdgeSet.has('site') &&
                 !selection;
 
-              const strokeColor = isSelected
-                ? 'var(--accent)'
-                : isEmphasized
-                  ? 'var(--accent)'
-                  : isVisited
-                    ? 'var(--workflow-trail)'
-                    : isScenarioHighlight
-                      ? 'var(--fg-muted)'
-                      : 'var(--border-strong)';
+              const palette = edgePalette(edge, activeSameKindOrder.get(edge.id) ?? 0);
+              const strokeColor = isSelected || isEmphasized
+                ? palette.stroke
+                : isVisited
+                  ? palette.stroke
+                  : isScenarioHighlight
+                    ? 'var(--fg-muted)'
+                    : 'var(--border-strong)';
 
               const opacity = selection
                 ? isSelected
                   ? 1
                   : isRelSelected
                     ? 0.92
-                    : 0.22
+                    : 0.2
                 : isStepActive
                   ? 1
                   : isVisited
-                    ? 0.78
+                    ? 0.56
                     : isScenarioHighlight
-                      ? 0.42
-                      : 0.26;
+                      ? 0.36
+                      : 0.22;
 
-              const strokeWidth = isSelected ? 3.5 : isEmphasized ? 3 : isVisited ? 2.25 : 1.6;
+              const strokeWidth = isSelected ? 3.5 : isEmphasized ? 3 : isVisited ? 2.2 : 1.5;
               const dashArray =
                 edge.kind === 'human-gate'
                   ? '8 5'
@@ -579,16 +627,21 @@ export function WorkflowCanvas({
                   ? '2.9s'
                   : '2.2s';
 
-              const packetBegin = isAlternativePair && edge.id === 'site' ? '1.1s' : '0s';
+              const packetBegin =
+                isAlternativePair && edge.id === 'site'
+                  ? '1.1s'
+                  : (activeSameKindOrder.get(edge.id) ?? 0) > 0
+                    ? '0.6s'
+                    : '0s';
 
               return (
                 <g key={edge.id} style={{ opacity, transition: reducedMotion ? 'none' : 'opacity 260ms ease' }}>
-                  {/* Soft luminous Forge glow under active or selected routes */}
+                  {/* Soft luminous semantic glow under active or selected routes */}
                   {isEmphasized && (
                     <path
                       d={edge.path}
                       fill="none"
-                      stroke="var(--workflow-glow)"
+                      stroke={palette.glow}
                       strokeWidth={isSelected ? 10 : 8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -602,7 +655,7 @@ export function WorkflowCanvas({
                       fill="none"
                       stroke={strokeColor}
                       strokeWidth={strokeWidth + 4.5}
-                      strokeOpacity={isEmphasized ? 0.24 : 0.12}
+                      strokeOpacity={isEmphasized ? 0.26 : 0.12}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
@@ -626,9 +679,9 @@ export function WorkflowCanvas({
                       d={edge.path}
                       pathLength={100}
                       fill="none"
-                      stroke="var(--accent)"
-                      strokeOpacity={0.75}
-                      strokeWidth={strokeWidth + 0.8}
+                      stroke={palette.stroke}
+                      strokeOpacity={0.85}
+                      strokeWidth={strokeWidth + 1}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       className="workflow-edge-draw"
@@ -641,7 +694,7 @@ export function WorkflowCanvas({
                       d={edge.path}
                       fill="none"
                       stroke="var(--workflow-packet-core)"
-                      strokeOpacity={edge.kind === 'human-gate' ? 0.55 : 0.72}
+                      strokeOpacity={edge.kind === 'human-gate' ? 0.62 : 0.78}
                       strokeWidth={2.2}
                       strokeDasharray={edge.kind === 'human-gate' ? '6 16' : '10 14'}
                       strokeLinecap="round"
@@ -652,7 +705,7 @@ export function WorkflowCanvas({
                   {/* Traveling luminous comet packet showing unambiguous from -> to flow */}
                   {showFlowMotion && (
                     <g filter={`url(#${glowFilterId})`}>
-                      <circle r="8.5" fill="var(--accent)" fillOpacity="0.32">
+                      <circle r="8.5" fill={palette.stroke} fillOpacity="0.35">
                         <animateMotion
                           dur={packetDuration}
                           begin={packetBegin}
@@ -664,10 +717,10 @@ export function WorkflowCanvas({
                         />
                       </circle>
                       <circle
-                        r="4.2"
+                        r="4.4"
                         fill="var(--workflow-packet-core)"
-                        stroke="var(--accent)"
-                        strokeWidth="1.8"
+                        stroke={palette.stroke}
+                        strokeWidth="2"
                       >
                         <animateMotion
                           dur={packetDuration}
@@ -707,7 +760,7 @@ export function WorkflowCanvas({
             })}
           </svg>
 
-          {/* Accessible HTML edge label buttons */}
+          {/* Accessible HTML edge label buttons offset cleanly BESIDE the path */}
           {layout.edges.map((edge) => {
             const fromNode = layout.nodes.find((n) => n.id === edge.from);
             const toNode = layout.nodes.find((n) => n.id === edge.to);
@@ -716,12 +769,7 @@ export function WorkflowCanvas({
             const isStepActive = activeEdgeSet.has(edge.id);
             const isVisited = !isStepActive && visitedEdgeSet.has(edge.id);
             const isEmphasized = selection ? isSelected || isRelSelected : isStepActive;
-            const EdgeIcon =
-              edge.kind === 'human-gate'
-                ? UserRound
-                : edge.kind === 'isolation-boundary'
-                  ? ShieldCheck
-                  : ArrowRight;
+            const palette = edgePalette(edge, activeSameKindOrder.get(edge.id) ?? 0);
 
             return (
               <button
@@ -738,29 +786,46 @@ export function WorkflowCanvas({
                 style={{
                   left: `${edge.labelPoint.x}px`,
                   top: `${edge.labelPoint.y}px`,
-                  transform: 'translate(-50%, -50%)',
+                  transform: labelTransform(edge.labelPlacement),
+                  borderColor: isSelected || isEmphasized || isVisited ? palette.stroke : undefined,
+                  backgroundColor: isSelected ? palette.stroke : undefined,
+                  color: isSelected
+                    ? 'var(--bg)'
+                    : isEmphasized
+                      ? palette.text
+                      : isVisited
+                        ? 'var(--fg)'
+                        : undefined,
+                  boxShadow: isEmphasized ? `0 2px 10px -2px ${palette.glow}` : undefined,
                   opacity: selection
                     ? isSelected || isRelSelected
                       ? 1
-                      : 0.42
+                      : 0.36
                     : isStepActive
                       ? 1
                       : isVisited
-                        ? 0.9
-                        : 0.65,
+                        ? 0.85
+                        : 0.58,
                 }}
                 className={[
-                  'absolute z-10 inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold leading-none whitespace-nowrap transition-all duration-200',
+                  'absolute z-10 inline-flex min-h-5 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold leading-none whitespace-nowrap transition-all duration-200',
                   isSelected
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] shadow-md'
-                    : isEmphasized
-                      ? 'border-[var(--accent)] bg-[var(--surface)] text-[var(--accent-text)] shadow-sm ring-1 ring-[var(--accent-border)]'
-                      : isVisited
-                        ? 'border-[var(--accent-border)] bg-[var(--surface)] text-[var(--fg)]'
-                        : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]',
+                    ? 'shadow-md'
+                    : 'border-[var(--border-strong)] bg-[var(--surface)]/95 text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]',
                 ].join(' ')}
               >
-                <EdgeIcon size={11} aria-hidden={true} className="shrink-0" />
+                {edge.kind === 'human-gate' && (
+                  <UserRound size={10.5} aria-hidden={true} className="shrink-0" />
+                )}
+                {edge.kind === 'isolation-boundary' && (
+                  <ShieldCheck size={10.5} aria-hidden={true} className="shrink-0" />
+                )}
+                <ArrowRight
+                  size={10.5}
+                  aria-hidden={true}
+                  className="shrink-0"
+                  style={{ transform: `rotate(${edge.labelAngle}deg)` }}
+                />
                 <span>{edge.label[locale]}</span>
               </button>
             );

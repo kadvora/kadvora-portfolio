@@ -59,8 +59,17 @@ function ActorBadge({ actor, label }: { actor: WorkflowActor; label: string }) {
 function EdgeKindBadge({ kind, label }: { kind: WorkflowEdgeKind; label: string }) {
   const Icon =
     kind === 'human-gate' ? UserRound : kind === 'isolation-boundary' ? ShieldCheck : ArrowRight;
+  const palette =
+    kind === 'human-gate'
+      ? { color: 'var(--wf-human-text)', bg: 'var(--wf-human-tint)', border: 'var(--wf-human)' }
+      : kind === 'isolation-boundary'
+        ? { color: 'var(--wf-boundary-text)', bg: 'var(--wf-boundary-tint)', border: 'var(--wf-boundary)' }
+        : { color: 'var(--wf-auto-text)', bg: 'var(--wf-auto-tint)', border: 'var(--wf-auto)' };
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--accent-text)]">
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold"
+      style={{ color: palette.color, backgroundColor: palette.bg, borderColor: palette.border }}
+    >
       <Icon size={13} aria-hidden={true} />
       {label}
     </span>

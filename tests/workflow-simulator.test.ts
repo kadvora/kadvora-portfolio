@@ -367,6 +367,19 @@ describe('recorrido vertical', () => {
     ]);
   });
 
+  it('calcula labelAngle y labelPlacement acordes al sentido real del tramo', () => {
+    const e2e = computeScenarioLayout('e2e');
+    const byId = (id: string) => e2e.edges.find((item) => item.id === id)!;
+    expect(byId('scope').labelAngle).toBe(0);
+    expect(byId('rules').labelAngle).toBe(180);
+    expect(byId('source').labelAngle).toBe(180);
+    expect(byId('entry').labelAngle).toBe(90);
+    expect(byId('read').labelAngle).toBe(-90);
+    expect(byId('image').labelPlacement).toBe('above');
+    expect(byId('site').labelPlacement).toBe('below');
+    expect(byId('entry').labelPlacement).toBe('right');
+  });
+
   it('no detiene la reproducción cuando set-view o set-inspector no cambian el estado', () => {
     const playing = workflowReducer(
       createInitialWorkflowState({ view: 'walkthrough', inspectorOpen: false }),
