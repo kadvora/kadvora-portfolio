@@ -340,8 +340,14 @@ export function restoreWorkflowState(saved: unknown, options: WorkflowInitialOpt
       if (typeof id === 'string' && scenario.tourStepIds.includes(id)) lastStepByScenario[scenario.id] = id;
     }
   }
+  const validInitialStep =
+    typeof options.initialStepId === 'string' && data.stepById.has(options.initialStepId)
+      ? options.initialStepId
+      : null;
+  const savedScenario = data.scenarioById.get(typeof saved.scenarioId === 'string' ? saved.scenarioId : '');
+  const stepInSaved = !validInitialStep || (savedScenario?.tourStepIds.includes(validInitialStep) ?? false);
   const scenario = data.scenarioById.get(options.initialScenarioId ?? '') ??
-    data.scenarioById.get(typeof saved.scenarioId === 'string' ? saved.scenarioId : '') ??
+    (stepInSaved ? savedScenario : undefined) ??
     data.scenarioById.get(fallback.scenarioId)!;
   // A shared step in another scenario must not override this scenario's position.
   const sameScenario = saved.scenarioId === scenario.id;
