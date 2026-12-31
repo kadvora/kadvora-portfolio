@@ -200,6 +200,18 @@ describe('estado de lectura y reproducción', () => {
       .toMatchObject({ scenarioId: 'release', stepId: 'observe', selection: null });
     expect(restoreWorkflowState({ ...saved, selection: { kind: 'edge', id: 'site' } }).selection).toBeNull();
   });
+
+  it('respeta un paso de portada aunque la sesión previa estuviera en release', () => {
+    const saved = run(initial, { type: 'set-scenario', scenarioId: 'release', stepId: 'compare' });
+    expect(restoreWorkflowState(saved, { initialScenarioId: 'e2e', initialStepId: 'isolate' }))
+      .toMatchObject({ scenarioId: 'e2e', stepId: 'isolate', selection: null });
+    expect(restoreWorkflowState(saved, { initialStepId: 'isolate' }))
+      .toMatchObject({ scenarioId: 'e2e', stepId: 'isolate', selection: null });
+    expect(restoreWorkflowState(saved, { initialStepId: 'deliver' }))
+      .toMatchObject({ scenarioId: 'release', stepId: 'deliver', selection: null });
+    expect(restoreWorkflowState(saved, { initialStepId: 'invalid' }))
+      .toMatchObject({ scenarioId: 'release', stepId: 'compare' });
+  });
 });
 
 describe('geometría SVG', () => {
