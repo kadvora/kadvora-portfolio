@@ -1,14 +1,14 @@
 ---
 import {
   ArrowRight,
-  Check,
+  ChevronDown,
   Cloud,
   Compass,
   GitPullRequest,
-  Lock,
   Monitor,
   ShieldCheck,
 } from 'lucide-react';
+import WorkflowPlanes from './workflow/WorkflowPlanes.astro';
 import { getDictionary } from '@/i18n';
 import { getWorkflowData } from '@/lib/workflow/schema';
 import type { ActiveLocale } from '@/lib/schemas/content';
@@ -36,12 +36,6 @@ const zoneEntryStep: Record<string, string> = {
   control: 'compare',
   production: 'deliver',
 };
-
-const planeAccents = [
-  { color: 'var(--wf-boundary-text)', border: 'var(--wf-boundary)' },
-  { color: 'var(--wf-boundary-alt-text)', border: 'var(--wf-boundary-alt)' },
-  { color: 'var(--wf-human-text)', border: 'var(--wf-human)' },
-];
 ---
 
 <section id="workflow" class="border-t border-[var(--border)] bg-[var(--bg)]">
@@ -74,18 +68,27 @@ const planeAccents = [
     </div>
 
     {/* Compact connected 5-stage pipeline rail (each stage links directly to its step) */}
+    <button
+      type="button"
+      data-workflow-toggle="grid"
+      aria-expanded="false"
+      aria-controls="workflow-stages"
+      class="group mt-6 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--elevated)] px-4 py-2 text-left font-display font-bold hover:border-[var(--accent)] sm:hidden [@media(scripting:none)]:hidden"
+    >
+      {copy.teaserStages}
+      <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-[var(--accent-text)] group-aria-expanded:rotate-180 motion-safe:transition-transform" />
+    </button>
     <ol
+      id="workflow-stages"
       aria-label={workflow.meta.title[locale]}
-      class="mt-8 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"
+      class="mt-2.5 hidden grid-cols-1 gap-2.5 sm:mt-8 sm:grid sm:grid-cols-2 [@media(scripting:none)]:grid lg:grid-cols-5"
     >
       {workflow.zones.map((zone) => {
         const Icon = zoneIcons[zone.icon as keyof typeof zoneIcons] ?? ShieldCheck;
         const stepParam = zoneEntryStep[zone.id];
-        const href = stepParam
-          ? `/${locale}/workflow/?scenario=e2e&step=${stepParam}`
-          : `/${locale}/workflow/`;
+        const href = stepParam ? `/${locale}/workflow/?scenario=e2e&step=${stepParam}` : `/${locale}/workflow/`;
         return (
-          <li data-reading-anchor class="relative">
+          <li data-reading-anchor class="relative sm:last:col-span-2 lg:last:col-span-1">
             <a
               href={href}
               class="group flex h-full items-center gap-3 rounded-xl border border-[var(--border-strong)]/60 bg-[var(--elevated)]/70 px-3.5 py-3 transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] lg:flex-col lg:items-start lg:gap-2"
@@ -119,51 +122,6 @@ const planeAccents = [
       })}
     </ol>
 
-    {/* Three airy, high-signal trust-boundary cards */}
-    <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
-      {copy.teaserPlanes.map((plane, idx) => {
-        const accent = planeAccents[idx] ?? planeAccents[0];
-        return (
-          <article
-            data-reading-anchor
-            class="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
-          >
-            <h3
-              class="border-l-2 pl-3 font-display text-base font-bold leading-snug text-[var(--fg)]"
-              style={`border-color: ${accent.border}`}
-            >
-              {plane.title}
-            </h3>
-            <dl class="space-y-3 text-sm">
-              <div class="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg)]"
-                  style={`color: ${accent.color}`}
-                >
-                  <Check size={12} />
-                </span>
-                <div class="min-w-0">
-                  <dt class="sr-only">{copy.teaserCanLabel}</dt>
-                  <dd class="leading-relaxed text-[var(--fg)]">{plane.can}</dd>
-                </div>
-              </div>
-              <div class="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--fg-muted)]"
-                >
-                  <Lock size={11} />
-                </span>
-                <div class="min-w-0">
-                  <dt class="sr-only">{copy.teaserLimitLabel}</dt>
-                  <dd class="leading-relaxed text-[var(--fg-muted)]">{plane.limit}</dd>
-                </div>
-              </div>
-            </dl>
-          </article>
-        );
-      })}
-    </div>
+    <WorkflowPlanes copy={copy} teaser />
   </div>
 </section>

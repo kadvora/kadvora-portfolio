@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { ActiveLocale } from '@/lib/schemas/content';
 import type { WorkflowScenario } from '@/lib/workflow/schema';
@@ -28,6 +28,38 @@ export function ScenarioSelector({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const labelId = useId();
+
+  const [placement, setPlacement] = useState({ above: false, height: 320 });
+
+  useLayoutEffect(() => {
+    if (!compact || !open) return;
+    const position = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom - 16;
+      const above = rect.top - 73 - 16;
+      const flip = below < 220 && above > below;
+      setPlacement({ above: flip, height: Math.max(0, Math.min(360, flip ? above : below)) });
+    };
+    position();
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position);
+    return () => {
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position);
+    };
+  }, [open, compact]);
+
+  useEffect(() => {
+    if (!open) return;
+    const option = document.getElementById(`${listId}-${scenarios[activeIndex].id}`);
+    const list = option?.parentElement;
+    if (!option || !list) return;
+    const bottom = option.offsetTop + option.offsetHeight;
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [activeIndex, listId, open, scenarios]);
 
   const current = scenarios.find((s) => s.id === activeId) ?? scenarios[0];
 
@@ -61,7 +93,7 @@ export function ScenarioSelector({
       <div
         role="group"
         aria-label={label}
-        className="inline-flex flex-wrap items-stretch gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1"
+        className="inline-flex items-stretch gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1"
       >
         {scenarios.map((scenario) => {
           const selected = scenario.id === activeId;
@@ -72,7 +104,7 @@ export function ScenarioSelector({
               aria-pressed={selected}
               onClick={() => onSelect(scenario.id)}
               className={[
-                'min-h-11 rounded-lg px-3.5 py-2 text-left text-sm font-medium leading-snug transition-colors',
+                'min-h-11 rounded-lg px-2.5 py-2 text-center text-xs xl:text-sm font-medium leading-snug transition-colors',
                 selected
                   ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm'
                   : 'text-[var(--fg-muted)] hover:bg-[var(--elevated)] hover:text-[var(--fg)]',
@@ -167,7 +199,8 @@ export function ScenarioSelector({
           id={listId}
           role="listbox"
           aria-labelledby={labelId}
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-[min(60dvh,320px)] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--elevated)] p-1.5 shadow-[var(--shadow-floating)]"
+          style={{ maxHeight: placement.height }}
+          className={`absolute inset-x-0 z-30 overflow-y-auto overscroll-contain rounded-xl border border-[var(--border-strong)] bg-[var(--elevated)] p-1.5 shadow-[var(--shadow-floating)] ${placement.above ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]'}`}
         >
           {scenarios.map((scenario, idx) => {
             const isSelected = scenario.id === activeId;
@@ -179,10 +212,8 @@ export function ScenarioSelector({
                 role="option"
                 aria-selected={isSelected}
                 onMouseEnter={() => setActiveIndex(idx)}
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  commitSelection(scenario.id);
-                }}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => commitSelection(scenario.id)}
                 className={[
                   'flex min-h-11 cursor-pointer items-start justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
                   isActive
@@ -194,7 +225,7 @@ export function ScenarioSelector({
                   <span className={['block leading-snug', isSelected ? 'font-semibold text-[var(--accent-text)]' : 'font-medium'].join(' ')}>
                     {scenario.label[locale]}
                   </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--fg-muted)]">
+                  <span className="mt-0.5 hidden text-xs leading-snug sm:block text-[var(--fg-muted)]">
                     {scenario.summary[locale]}
                   </span>
                 </span>

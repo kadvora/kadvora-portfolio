@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Check,
   Maximize2,
-  Minimize2,
   PanelRightClose,
   PanelRightOpen,
   Scan,
@@ -18,6 +17,8 @@ import {
   clampPan,
   computeFitCamera,
   computeStepFocusCamera,
+  initialMapCamera,
+  type Point,
   resizeCamera,
   zoomCameraAtPoint,
   type EdgeLabelPlacement,
@@ -43,9 +44,8 @@ interface Props {
   reducedMotion: boolean;
   expanded: boolean;
   inspectorOpen: boolean;
-  showInspectorToggle: boolean;
-  cameraCommand: { seq: number; kind: 'fit' | 'zoom-in' | 'zoom-out' } | null;
-  viewportRef?: React.RefObject<HTMLDivElement | null>;
+  touch: boolean;
+  cameraCommand: { kind: 'fit' | 'zoom-in' | 'zoom-out' } | null;
   onSelect: (selection: WorkflowSelection) => void;
   onToggleExpanded: () => void;
   onToggleInspector: () => void;
@@ -99,25 +99,16 @@ export function WorkflowCanvas({
   reducedMotion,
   expanded,
   inspectorOpen,
-  showInspectorToggle,
+  touch,
   cameraCommand,
-  viewportRef: externalViewportRef,
   onSelect,
   onToggleExpanded,
   onToggleInspector,
 }: Props) {
   const glowFilterId = useId();
-  const internalViewportRef = useRef<HTMLDivElement>(null);
-  const viewportRef = externalViewportRef ?? internalViewportRef;
-  const prevSizeRef = useRef<Size | null>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-    moved: boolean;
-  } | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const previousView = useRef<{ size: Size; layout: ScenarioLayout; step: WorkflowTourStep } | null>(null);
+  const pointers = useRef(new Map<number, Point>());
   const suppressClickRef = useRef(false);
 
   const [viewport, setViewport] = useState<Size>({ width: 960, height: 600 });
@@ -132,14 +123,7 @@ export function WorkflowCanvas({
     if (!el) return;
     const updateSize = (width: number, height: number) => {
       if (width < 40 || height < 40) return;
-      const nextSize = { width, height };
-      setViewport(nextSize);
-      setCamera((prev) => {
-        const previous = prevSizeRef.current;
-        prevSizeRef.current = nextSize;
-        if (!previous) return computeFitCamera(nextSize, layout, CAMERA_MARGIN);
-        return resizeCamera(prev, previous, nextSize, layout, CAMERA_MARGIN);
-      });
+      setViewport(prev => prev.width === width && prev.height === height ? prev : { width, height });
     };
     const rect = el.getBoundingClientRect();
     updateSize(rect.width, rect.height);
@@ -150,25 +134,26 @@ export function WorkflowCanvas({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [layout, viewportRef]);
+  }, []);
 
-  // Refit cleanly when scenario layout dimensions change
   useEffect(() => {
-    setCamera(computeFitCamera(viewport, layout, CAMERA_MARGIN));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout.scenarioId, layout.height]);
+    const last = previousView.current;
+    previousView.current = { size: viewport, layout, step };
+    if (!last || last.layout !== layout || (last.size.width < 680) !== (viewport.width < 680)) {
+      setCamera(initialMapCamera(viewport, layout, step, CAMERA_MARGIN));
+    } else if (last.size !== viewport) {
+      setCamera(prev => resizeCamera(prev, last.size, viewport, layout, CAMERA_MARGIN));
+    } else if (last.step !== step) {
+      setCamera(prev => prev.autoFit ? prev :
+        computeStepFocusCamera(prev, viewport, layout, step, CAMERA_MARGIN, viewport.width < 680));
+    }
+  }, [layout, step, viewport]);
 
-  // Gently pan to keep active step nodes in view if user zoomed in
+  // Commands apply once, never again on resize, expansion or a new scenario.
+  const lastCommand = useRef(cameraCommand);
   useEffect(() => {
-    setCamera((prev) => {
-      if (prev.autoFit) return prev;
-      return computeStepFocusCamera(prev, viewport, layout, step, CAMERA_MARGIN);
-    });
-  }, [step, layout, viewport]);
-
-  // Respond to keyboard camera commands (+, -, 0)
-  useEffect(() => {
-    if (!cameraCommand) return;
+    if (!cameraCommand || lastCommand.current === cameraCommand) return;
+    lastCommand.current = cameraCommand;
     const center = { x: viewport.width / 2, y: viewport.height / 2 };
     if (cameraCommand.kind === 'fit') {
       setCamera(computeFitCamera(viewport, layout, CAMERA_MARGIN));
@@ -235,58 +220,54 @@ export function WorkflowCanvas({
   }, [selection, layout.edges]);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    if ((event.target as HTMLElement).closest('button')) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: camera.x,
-      originY: camera.y,
-      moved: false,
-    };
+    const active = pointers.current;
+    if (event.button !== 0 || active.size >= 2) return;
+    if (!active.size) suppressClickRef.current = false;
+    active.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // Preserve taps on nodes and labels until a drag or pinch actually starts.
+    const target = event.target as Element;
+    (target.closest('button, path') ?? event.currentTarget).setPointerCapture(event.pointerId);
+    if (active.size === 2) {
+      suppressClickRef.current = true;
+      setDragging(true);
+    }
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) >= 5) {
-      drag.moved = true;
-      setDragging(true);
+    const active = pointers.current;
+    const start = active.get(event.pointerId);
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!suppressClickRef.current && Math.hypot(dx, dy) < 5) return;
+    suppressClickRef.current = true;
+    setDragging(true);
+    const other = [...active.entries()].find(([id]) => id !== event.pointerId)?.[1];
+    active.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (other) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const midpoint = {
+        x: (start.x + other.x) / 2 - rect.left,
+        y: (start.y + other.y) / 2 - rect.top,
+      };
+      const distance = Math.hypot(start.x - other.x, start.y - other.y);
+      const ratio = Math.hypot(event.clientX - other.x, event.clientY - other.y) / Math.max(distance, 1);
+      setCamera(prev => {
+        const zoom = zoomCameraAtPoint(prev, midpoint, prev.scale * ratio, viewport, layout, CAMERA_MARGIN);
+        return clampPan({ ...zoom, x: zoom.x + dx / 2, y: zoom.y + dy / 2 }, viewport, layout, CAMERA_MARGIN);
+      });
+    } else {
+      setCamera(prev => clampPan({ ...prev, x: prev.x + dx, y: prev.y + dy, autoFit: false }, viewport, layout, CAMERA_MARGIN));
     }
-    if (!drag.moved) return;
-    setCamera((prev) =>
-      clampPan(
-        { ...prev, x: drag.originX + dx, y: drag.originY + dy, autoFit: false },
-        viewport,
-        layout,
-        CAMERA_MARGIN,
-      ),
-    );
   };
 
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    if (drag.moved) {
-      suppressClickRef.current = true;
-      window.setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 0);
-    }
-    dragRef.current = null;
-    setDragging(false);
+    pointers.current.delete(event.pointerId);
+    if (!pointers.current.size) setDragging(false);
   };
 
   const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
     if (!expanded || event.ctrlKey || event.metaKey) return;
-    event.preventDefault();
     const rect = event.currentTarget.getBoundingClientRect();
     const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
     const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
@@ -299,22 +280,22 @@ export function WorkflowCanvas({
     .replace('{total}', String(tour.length));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg)]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg)]">
       {/* Canvas toolbar + legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2 sm:px-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-1 border-b border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 sm:justify-between sm:px-3">
         <div
           aria-label={copy.legendLabel}
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--fg-muted)]"
+          className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] sm:gap-x-3 sm:text-xs text-[var(--fg-muted)]"
         >
           <span className="inline-flex items-center gap-1.5">
-            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-auto)' }}>
+            <svg className="hidden sm:block" width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-auto)' }}>
               <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2.2" />
               <polygon points="18,2 23,5 18,8" fill="currentColor" />
             </svg>
             <span className="font-medium" style={{ color: 'var(--wf-auto-text)' }}>{copy.edgeKinds.automated}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-human)' }}>
+            <svg className="hidden sm:block" width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-human)' }}>
               <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2.2" strokeDasharray="4 3" />
               <polygon points="18,2 23,5 18,8" fill="currentColor" />
             </svg>
@@ -322,7 +303,7 @@ export function WorkflowCanvas({
             <span className="font-medium" style={{ color: 'var(--wf-human-text)' }}>{copy.edgeKinds['human-gate']}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-boundary)' }}>
+            <svg className="hidden sm:block" width="24" height="10" viewBox="0 0 24 10" aria-hidden="true" style={{ color: 'var(--wf-boundary)' }}>
               <line x1="1" y1="5" x2="18" y2="5" stroke="currentColor" strokeWidth="2.2" strokeDasharray="6 2 2 2" />
               <polygon points="18,2 23,5 18,8" fill="currentColor" />
             </svg>
@@ -347,7 +328,7 @@ export function WorkflowCanvas({
               )
             }
             aria-label={copy.zoomOut}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <ZoomOut size={15} aria-hidden={true} />
           </button>
@@ -368,7 +349,7 @@ export function WorkflowCanvas({
               );
             }}
             aria-label={copy.resetZoom}
-            className="inline-flex h-9 min-w-[3.4rem] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2 font-mono text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 min-w-[3.4rem] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2 font-mono text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             {zoomPercent}%
           </button>
@@ -387,7 +368,7 @@ export function WorkflowCanvas({
               )
             }
             aria-label={copy.zoomIn}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <ZoomIn size={15} aria-hidden={true} />
           </button>
@@ -396,46 +377,42 @@ export function WorkflowCanvas({
             onClick={() => setCamera(computeFitCamera(viewport, layout, CAMERA_MARGIN))}
             aria-label={copy.fitView}
             title={copy.fitView}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           >
             <Scan size={15} aria-hidden={true} />
           </button>
-          <button
-            type="button"
-            data-workflow-expand-toggle
-            onClick={onToggleExpanded}
-            aria-label={expanded ? copy.collapseMap : copy.expandMap}
-            title={expanded ? copy.collapseMap : copy.expandMap}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
-          >
-            {expanded ? (
-              <Minimize2 size={15} aria-hidden={true} />
-            ) : (
-              <Maximize2 size={15} aria-hidden={true} />
-            )}
-          </button>
-          {showInspectorToggle && (
+          {!expanded && (
             <button
+              type="button"
+              data-workflow-expand-toggle
+              onClick={onToggleExpanded}
+              aria-label={copy.expandMap}
+              title={copy.expandMap}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+            >
+              <Maximize2 size={16} aria-hidden />
+            </button>
+          )}
+          <button
               type="button"
               onClick={onToggleInspector}
               aria-label={inspectorOpen ? copy.hideInspector : copy.showInspector}
               title={inspectorOpen ? copy.hideInspector : copy.showInspector}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
             >
               {inspectorOpen ? (
                 <PanelRightClose size={15} aria-hidden={true} />
               ) : (
                 <PanelRightOpen size={15} aria-hidden={true} />
               )}
-            </button>
-          )}
+          </button>
         </div>
       </div>
 
       {/* Live step ticker strip (never overlaps canvas nodes at any zoom level) */}
       <div
         aria-hidden="true"
-        className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 sm:px-4"
+        className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 sm:px-4"
       >
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -454,6 +431,11 @@ export function WorkflowCanvas({
             {step.title[locale]}
           </span>
         </div>
+        {expanded && (
+          <span className="hidden shrink-0 text-[11px] text-[var(--fg-muted)] md:inline">
+            {touch ? copy.touchHint : copy.panHint}
+          </span>
+        )}
         {playing && (
           <span className="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
             {copy.playingStatus}
@@ -464,16 +446,28 @@ export function WorkflowCanvas({
       {/* Interactive camera stage */}
       <div
         ref={viewportRef}
+        onFocus={(event) => {
+          // A keyboard user can tab to a button outside the current zoomed viewport.
+          if (!event.target.matches(':focus-visible')) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const item = event.target.getBoundingClientRect();
+          if (item.left >= bounds.left && item.top >= bounds.top &&
+              item.right <= bounds.right && item.bottom <= bounds.bottom) return;
+          const dx = (bounds.left + bounds.right - item.left - item.right) / 2;
+          const dy = (bounds.top + bounds.bottom - item.top - item.bottom) / 2;
+          setCamera(prev => clampPan({ ...prev, x: prev.x + dx, y: prev.y + dy }, viewport, layout, CAMERA_MARGIN));
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
         onWheel={handleWheel}
         className={[
-          'relative min-h-[500px] flex-1 overflow-hidden select-none',
+          'relative min-h-0 flex-1 overflow-clip select-none',
           dragging ? 'cursor-grabbing' : 'cursor-grab',
         ].join(' ')}
-        style={{ touchAction: expanded ? 'none' : 'pan-y pinch-zoom' }}
+        style={{ touchAction: expanded ? 'none' : 'pan-y' }}
       >
 
         <div
@@ -760,8 +754,8 @@ export function WorkflowCanvas({
                     stroke="transparent"
                     strokeWidth={24}
                     className="pointer-events-auto cursor-pointer"
-                    onClick={() => {
-                      if (suppressClickRef.current) return;
+                    onClick={(event) => {
+                      if (suppressClickRef.current && event.detail) return;
                       onSelect({ kind: 'edge', id: edge.id });
                     }}
                   />
@@ -790,7 +784,7 @@ export function WorkflowCanvas({
                 aria-label={`${edge.label[locale]} · ${edge.title[locale]} (${fromNode?.title[locale] ?? edge.from} → ${toNode?.title[locale] ?? edge.to}, ${copy.edgeKinds[edge.kind]})`}
                 onClick={(event) => {
                   event.stopPropagation();
-                  if (suppressClickRef.current) return;
+                  if (suppressClickRef.current && event.detail) return;
                   onSelect({ kind: 'edge', id: edge.id });
                 }}
                 style={{
@@ -852,7 +846,7 @@ export function WorkflowCanvas({
                 aria-pressed={isSelected}
                 onClick={(event) => {
                   event.stopPropagation();
-                  if (suppressClickRef.current) return;
+                  if (suppressClickRef.current && event.detail) return;
                   onSelect({ kind: 'node', id: node.id });
                 }}
                 style={{
@@ -929,12 +923,10 @@ export function WorkflowCanvas({
             );
           })}
         </div>
-
-        {/* Subtle pan hint in bottom-left */}
-        <span className="pointer-events-none absolute bottom-2.5 left-3 rounded-md border border-[var(--border)] bg-[var(--surface)]/90 px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
-          {copy.panHint}
-        </span>
       </div>
+      <span className={`shrink-0 border-t border-[var(--border)] px-3 py-1 text-center text-[11px] text-[var(--fg-muted)] sm:text-left ${expanded ? 'md:hidden' : ''}`}>
+        {touch ? copy.touchHint : copy.panHint}
+      </span>
     </div>
   );
 }

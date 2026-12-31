@@ -235,7 +235,7 @@ export function resizeCamera(
 }
 
 export function computeStepFocusCamera(
-  camera: WorkflowCamera, viewport: Size, layout: ScenarioLayout, step: WorkflowTourStep, margin = 16,
+  camera: WorkflowCamera, viewport: Size, layout: ScenarioLayout, step: WorkflowTourStep, margin = 16, center = false,
 ): WorkflowCamera {
   const active = layout.nodes.filter(node => step.activeNodeIds.includes(node.id));
   const focus = active.find(node => node.id === step.focusNodeId);
@@ -249,13 +249,23 @@ export function computeStepFocusCamera(
   const target = fits ? { x, y, width, height } : focus;
   const left = camera.x + target.x * camera.scale;
   const top = camera.y + target.y * camera.scale;
-  if (left >= 0 && top >= 0 && left + target.width * camera.scale <= viewport.width &&
+  if (!center && left >= 0 && top >= 0 && left + target.width * camera.scale <= viewport.width &&
     top + target.height * camera.scale <= viewport.height) return camera;
   return clampPan({
     ...camera,
     x: viewport.width / 2 - centerX(target) * camera.scale,
     y: viewport.height / 2 - centerY(target) * camera.scale,
   }, viewport, layout, margin);
+}
+
+export function initialMapCamera(
+  viewport: Size, layout: ScenarioLayout, step: WorkflowTourStep, margin = 16,
+): WorkflowCamera {
+  const fit = computeFitCamera(viewport, layout, margin);
+  if (viewport.width >= 680) return fit;
+  const scale = Math.max(fit.scale, 0.85);
+  const camera = { ...fit, scale, autoFit: false };
+  return computeStepFocusCamera(camera, viewport, layout, step, margin, true);
 }
 
 export type WorkflowSelection = { kind: 'node' | 'edge'; id: string } | null;

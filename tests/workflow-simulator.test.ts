@@ -1,9 +1,14 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { WorkflowSimulator } from '../src/components/workflow/WorkflowSimulator';
+import { WorkflowWalkthrough } from '../src/components/workflow/WorkflowWalkthrough';
+import es from '../src/i18n/es.json';
 import { describe, expect, it } from 'vitest';
 import raw from '../src/data/engineering-workflow.json';
 import { WORKFLOW_ICONS, WorkflowDataSchema, getTour, getWorkflowData } from '../src/lib/workflow/schema';
 import {
   buildWalkthroughGroups, clampPan, computeFitCamera, computeScenarioLayout, computeStepFocusCamera,
-  createInitialWorkflowState, resizeCamera, restoreWorkflowState, segmentIntersectsRect,
+  createInitialWorkflowState, initialMapCamera, resizeCamera, restoreWorkflowState, segmentIntersectsRect,
   serializeWorkflowState, validateLayoutNoCrossings, workflowReducer, zoomCameraAtPoint,
   type WorkflowAction, type WorkflowState,
 } from '../src/lib/workflow/engine';
@@ -295,6 +300,29 @@ describe('cámara en coordenadas de pantalla', () => {
   const point = { x: 337, y: 194 };
   const zoom = zoomCameraAtPoint(fit, point, 1.5, viewport, plane);
 
+  it.each(scenarios)('encuadra el foco legible de cada paso de $id y permite volver al plano completo', ({ id }) => {
+    const layout = computeScenarioLayout(id);
+    for (const step of getTour(id).tour) {
+      for (const width of [334, 390, 679, 680, 768, 1024]) {
+        const size = { width, height: 310 };
+        const camera = initialMapCamera(size, layout, step, 20);
+        const fit = computeFitCamera(size, layout, 20);
+        if (width >= 680) {
+          expect(camera).toEqual(fit);
+          continue;
+        }
+        const node = layout.nodes.find(n => n.id === step.focusNodeId)!;
+        expect(camera.scale).toBeGreaterThanOrEqual(0.72);
+        expect(camera.autoFit).toBe(false);
+        expect(camera.fitScale).toBe(fit.scale);
+        expect(camera.x + node.x * camera.scale).toBeGreaterThanOrEqual(0);
+        expect(camera.y + node.y * camera.scale).toBeGreaterThanOrEqual(0);
+        expect(camera.x + (node.x + node.width) * camera.scale).toBeLessThanOrEqual(size.width);
+        expect(camera.y + (node.y + node.height) * camera.scale).toBeLessThanOrEqual(size.height);
+      }
+    }
+  });
+
   it('centra los dos ejes y mantiene el punto bajo el puntero al ampliar', () => {
     expect(fit.scale).toBe(Math.min(768 / 1120, 468 / 680));
     expect(fit.x + fit.scale * plane.width / 2).toBe(400);
@@ -349,7 +377,43 @@ describe('cámara en coordenadas de pantalla', () => {
   });
 });
 
+describe('barra de reproducción', () => {
+  it.each(scenarios)('limita la barra a los extremos y conserva el índice completo de $id', ({ id, steps }) => {
+    const markup = renderToStaticMarkup(createElement(WorkflowSimulator, {
+      locale: 'es', copy: es.workflow, initialScenarioId: id,
+    }));
+    const controls = markup.split('data-workflow-controls')[1].split('</nav>')[0];
+    const index = controls.split('<nav')[1];
+    expect(controls.match(/<button /g)).toHaveLength(7);
+    expect(controls).toContain('Velocidad de reproducción 1×. Cambiar a 1.5×');
+    expect(controls).not.toContain(es.workflow.restart);
+    expect(index.match(/<button /g)).toHaveLength(3);
+    expect(index).toContain('>1</button>');
+    expect(index).toContain('aria-haspopup="dialog"');
+    expect(index).toContain(`>${steps.length}</button>`);
+    const sheet = markup.split('data-workflow-sheet')[1].split('</dialog>')[0];
+    for (const step of steps) expect(sheet).toContain(data.stepById.get(step)!.title.es);
+    expect(sheet).toContain(es.workflow.restart);
+  });
+});
+
 describe('recorrido vertical', () => {
+  it.each(data.tourSteps)('muestra cada nodo y flecha de $id una sola vez en el rail', step => {
+    const { scenario } = getTour('e2e');
+    const noop = () => undefined;
+    const markup = renderToStaticMarkup(createElement(WorkflowWalkthrough, {
+      locale: 'es', copy: es.workflow, scenario, step, stepLabel: `Paso ${step.order} de 10`, selection: null,
+      onSelect: noop, onOpenStepDetails: noop, onOpenCatalog: noop,
+    }));
+    const nodes = [...markup.matchAll(/data-workflow-node="([^"]+)"/g)].map(match => match[1]);
+    const edges = [...markup.matchAll(/data-workflow-edge="([^"]+)"/g)].map(match => match[1]);
+    expect(nodes.sort()).toEqual([...step.activeNodeIds].sort());
+    expect(edges.sort()).toEqual([...step.activeEdgeIds].sort());
+    expect(markup).toContain('data-workflow-sheet');
+    expect(markup).toMatch(/<h3 [^>]*tabindex="-1"/i);
+    expect(markup).not.toContain('<details');
+  });
+
   it.each(data.tourSteps)('conserva nodos, dirección y orden exacto de las conexiones de $id', step => {
     const groups = buildWalkthroughGroups(step);
     expect(groups.flatMap(group => group.edgeIds)).toEqual(step.activeEdgeIds);
